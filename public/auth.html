@@ -6,20 +6,69 @@
   <title>MED-UP — Вход</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
+  <script src="https://accounts.google.com/gsi/client" async defer></script>
   <link rel="stylesheet" href="style.css">
   <style>
-    .auth-container { max-width: 420px; margin: 60px auto; padding: 0 20px; }
-    .auth-header { text-align: center; margin-bottom: 32px; }
-    .auth-logo { display: flex; align-items: center; justify-content: center; gap: 10px; margin-bottom: 8px; }
-    .auth-tabs { display: flex; background: var(--surface2); border-radius: var(--radius-sm); padding: 4px; margin-bottom: 24px; }
-    .auth-tab { flex: 1; padding: 10px; border: none; background: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text-secondary); font-family: var(--font); transition: all 0.2s; margin: 0; }
-    .auth-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
-    .form-group { margin-bottom: 16px; }
+    .auth-container { max-width: 1120px; margin: 0 auto; padding: 42px 24px 56px; min-height: 100vh; }
+    .auth-overview { max-width: 760px; padding: 12px 0; }
+    .auth-brand { display: flex; align-items: center; gap: 10px; margin-bottom: 34px; }
+    .auth-logo { display: flex; align-items: center; gap: 10px; }
+    .auth-brand-mark { width: 42px; height: 42px; filter: drop-shadow(0 8px 14px rgba(11,127,74,.18)); }
+    .auth-brand-name { font: 600 23px/1 var(--font-logo); letter-spacing: -.04em; color: var(--text); }
+    .auth-brand-name span { color: var(--primary); }
+    .auth-audience { display: inline-flex; align-items: center; gap: 7px; color: var(--primary); background: var(--success-bg); border: 1px solid var(--border); border-radius: 999px; padding: 8px 12px; font-size: 12px; font-weight: 700; margin-bottom: 18px; }
+    .auth-overview h1 { max-width: 650px; font-size: clamp(34px, 5vw, 58px); line-height: 1.08; letter-spacing: -.045em; margin-bottom: 20px; }
+    .auth-lead { max-width: 620px; color: var(--text-secondary); font-size: 17px; line-height: 1.65; margin-bottom: 30px; }
+    .auth-lead strong { color: var(--text); }
+    .auth-cta { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 30px; }
+    .auth-cta-note { color: var(--text-secondary); font-size: 12px; }
+    .auth-features { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; max-width: 650px; }
+    .auth-feature { padding: 16px; background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); box-shadow: var(--shadow); }
+    .auth-feature-icon { font-size: 22px; margin-bottom: 10px; }
+    .auth-feature-title { font-size: 14px; font-weight: 700; margin-bottom: 5px; }
+    .auth-feature-text { color: var(--text-secondary); font-size: 12px; line-height: 1.45; }
+    .auth-steps { display: flex; gap: 18px; flex-wrap: wrap; max-width: 680px; margin-top: 28px; color: var(--text-secondary); font-size: 12px; }
+    .auth-step { display: flex; align-items: center; gap: 8px; }
+    .auth-step-number { display: grid; place-items: center; width: 24px; height: 24px; border-radius: 50%; background: var(--primary); color: white; font-weight: 700; }
+     .auth-card { position: fixed; inset: 0; z-index: 20; display: none; align-items: center; justify-content: center; width: 100%; padding: 20px; background: rgba(3, 25, 19, .58); backdrop-filter: blur(10px); overflow-y: auto; }
+     .auth-card.is-open { display: flex; }
+     .auth-dialog { position: relative; width: 100%; max-width: 400px; }
+     .auth-close { position: absolute; top: 14px; right: 14px; z-index: 1; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 50%; background: var(--surface2); color: var(--text-secondary); font-size: 20px; line-height: 1; cursor: pointer; transition: .18s ease; }
+     .auth-close:hover { background: var(--error-bg); color: var(--error-text); border-color: transparent; }
+     .auth-card .card { margin: 0; padding: 22px; }
+     .auth-header { margin-bottom: 16px; padding-right: 34px; }
+     .auth-header p { color: var(--text-secondary); font-size: 13px; line-height: 1.5; margin-top: 7px; }
+     .auth-header .auth-logo span { display: grid; place-items: center; width: 34px; height: 34px; border-radius: 10px; background: var(--success-bg); font-size: 18px !important; }
+     .auth-tabs { display: flex; background: var(--surface2); border-radius: 10px; padding: 3px; margin-bottom: 18px; }
+     .auth-tab { flex: 1; padding: 10px; border: none; background: none; border-radius: 6px; font-size: 14px; font-weight: 600; cursor: pointer; color: var(--text-secondary); font-family: var(--font); transition: all 0.2s; margin: 0; }
+     .auth-tab.active { background: var(--surface); color: var(--text); box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+     .auth-google { text-align: center; margin-bottom: 16px; }
+     .auth-google-copy { display: flex; align-items: center; gap: 10px; text-align: left; margin-bottom: 12px; color: var(--text-secondary); font-size: 12px; line-height: 1.4; }
+     .auth-google-copy strong { display: block; color: var(--text); font-size: 13px; margin-bottom: 2px; }
+     .auth-google-icon { display: grid; place-items: center; flex: 0 0 32px; width: 32px; height: 32px; border: 1px solid var(--border); border-radius: 9px; background: var(--surface); font-weight: 700; color: #4285f4; font-size: 17px; }
+     #googleButton { display: flex; justify-content: center; min-height: 40px; }
+     .auth-divider { display: flex; align-items: center; gap: 10px; color: var(--text-secondary); font-size: 11px; margin: 14px 0 16px; }
+     .auth-divider::before, .auth-divider::after { content: ""; height: 1px; flex: 1; background: var(--border); }
+     .auth-register-note { color: var(--text-secondary); font-size: 13px; line-height: 1.5; text-align: center; margin: 4px 0 8px; }
+     .form-group { margin-bottom: 14px; }
     .form-label { display: block; font-size: 13px; font-weight: 600; color: var(--text-secondary); margin-bottom: 6px; }
     .form-input, .form-select { width: 100%; padding: 12px 14px; background: var(--surface2); color: var(--text); border: 1.5px solid var(--border); border-radius: var(--radius-sm); font-size: 15px; font-family: var(--font); outline: none; transition: border-color 0.15s; }
     .form-input:focus { border-color: var(--primary); }
     .error-msg { color: var(--error-text); background: var(--error-bg); padding: 10px 14px; border-radius: var(--radius-sm); font-size: 14px; margin-bottom: 16px; display: none; }
+    .auth-note { color: var(--text-secondary); font-size: 11px; line-height: 1.5; text-align: center; margin-top: 16px; }
+    @media (max-width: 820px) {
+      .auth-container { padding: 28px 18px 40px; }
+      .auth-overview { padding-top: 0; }
+      .auth-brand { margin-bottom: 28px; }
+      .auth-overview h1 { font-size: clamp(32px, 9vw, 46px); }
+      .auth-lead { font-size: 15px; }
+      .auth-card { padding: 18px; }
+    }
+    @media (max-width: 430px) {
+      .auth-features { grid-template-columns: 1fr; }
+      .auth-steps { gap: 10px; }
+    }
   </style>
   <link rel="manifest" href="/manifest.json">
   <meta name="theme-color" content="#3B7DD8">
@@ -32,94 +81,137 @@
 <body>
 
   <div class="auth-container">
-    <div class="auth-header">
-      <div class="auth-logo">
-        <svg width="36" height="36" viewBox="0 0 32 32" fill="none">
-          <rect width="32" height="32" rx="8" fill="var(--primary)"/>
-          <path d="M16 7v18M7 16h18" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
-        </svg>
-        <span class="logo-text">MED<span class="logo-accent">UP</span></span>
+    <section class="auth-overview">
+      <div class="auth-brand">
+        <img src="/icons/logo.svg" alt="" class="auth-brand-mark">
+        <div class="auth-brand-name">Med<span>Up</span></div>
       </div>
-      <p style="color:var(--text-secondary); font-size:14px;">Платформа подготовки к экзаменам</p>
-    </div>
-
-    <div class="card">
-      <div class="auth-tabs">
-        <button class="auth-tab active" onclick="showTab('login')">Войти</button>
-        <button class="auth-tab" onclick="showTab('register')">Регистрация</button>
+      <div class="auth-audience">🎓 Для студентов ТГМУ · Душанбе</div>
+      <h1>Подготовка к экзаменам без хаоса.</h1>
+      <p class="auth-lead">
+        <strong>MedUp</strong> — учебная платформа, где студент выбирает предмет,
+        проходит актуальные тесты и видит, что действительно нужно повторить.
+        Начинаем с главного — подготовки к экзаменам.
+      </p>
+      <div class="auth-cta">
+        <button class="btn btn-primary" onclick="openAuth('login')">Войти или зарегистрироваться →</button>
+        <span class="auth-cta-note">Быстрый старт для студентов ТГМУ</span>
       </div>
-
-      <div id="errorMsg" class="error-msg"></div>
-
-      <div id="loginForm">
-
-
-
-
-        <div class="form-group">
-          <label class="form-label">Логин</label>
-          <input type="text" id="loginEmail" class="form-input" placeholder="Твой логин">
+      <div class="auth-features">
+        <div class="auth-feature">
+          <div class="auth-feature-icon">📝</div>
+          <div class="auth-feature-title">Тесты по предметам</div>
+          <div class="auth-feature-text">Выбирай факультет, курс и язык — и сразу переходи к вопросам.</div>
         </div>
-
-
-
-
-        <div class="form-group">
-          <label class="form-label">Пароль</label>
-          <input type="password" id="loginPassword" class="form-input" placeholder="••••••••">
+        <div class="auth-feature">
+          <div class="auth-feature-icon">🎯</div>
+          <div class="auth-feature-title">Разбор ошибок</div>
+          <div class="auth-feature-text">Смотри результат и возвращайся к тем вопросам, где ошибся.</div>
         </div>
-        <button class="btn btn-primary btn-full" onclick="login()" style="margin-top:8px">Войти →</button>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">📈</div>
+          <div class="auth-feature-title">Личный прогресс</div>
+          <div class="auth-feature-text">Отслеживай попытки и постепенно закрывай слабые темы.</div>
+        </div>
+        <div class="auth-feature">
+          <div class="auth-feature-icon">📱</div>
+          <div class="auth-feature-title">Удобно с телефона</div>
+          <div class="auth-feature-text">Готовься небольшими подходами — дома, в дороге или между парами.</div>
+        </div>
       </div>
-
-      <div id="registerForm" style="display:none">
-        <div class="form-group">
-          <label class="form-label">Имя и фамилия</label>
-          <input type="text" id="regName" class="form-input" placeholder="Иван Иванов">
-        </div>
-
-
-
-
-        <div class="form-group">
-          <label class="form-label">Логин</label>
-          <input type="text" id="regEmail" class="form-input" placeholder="Придумай логин">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Номер телефона <span style="color:var(--text-secondary)">(необязательно)</span></label>
-          <input type="tel" id="regPhone" class="form-input" placeholder="+992 XX XXX XX XX">
-        </div>
-
-
-
-
-        <div class="form-group">
-          <label class="form-label">Пароль</label>
-          <input type="password" id="regPassword" class="form-input" placeholder="Минимум 6 символов">
-        </div>
-        <div class="form-group">
-          <label class="form-label">Факультет</label>
-          <select id="regFaculty" class="form-select">
-            <option value="">Загрузка...</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Курс</label>
-          <select id="regCourse" class="form-select">
-            <option value="1">1 курс</option>
-            <option value="2">2 курс</option>
-            <option value="3">3 курс</option>
-            <option value="4">4 курс</option>
-            <option value="5">5 курс</option>
-            <option value="6">6 курс</option>
-          </select>
-        </div>
-        <div class="form-group">
-          <label class="form-label">Код администратора <span style="color:var(--text-secondary)">(необязательно)</span></label>
-          <input type="password" id="regAdminCode" class="form-input" placeholder="Только для администраторов">
-        </div>
-        <button class="btn btn-primary btn-full" onclick="register()" style="margin-top:8px">Зарегистрироваться →</button>
+      <div class="auth-steps">
+        <div class="auth-step"><span class="auth-step-number">1</span> Создай аккаунт</div>
+        <div class="auth-step"><span class="auth-step-number">2</span> Выбери свой курс</div>
+        <div class="auth-step"><span class="auth-step-number">3</span> Начни тестирование</div>
       </div>
-    </div>
+    </section>
+    <section class="auth-card" id="authCard" aria-hidden="true">
+      <div class="auth-dialog" role="dialog" aria-modal="true" aria-labelledby="authDialogTitle">
+        <button class="auth-close" type="button" aria-label="Закрыть" onclick="closeAuth()">×</button>
+        <div class="auth-header">
+           <div class="auth-logo">
+             <span>👋</span>
+             <strong id="authDialogTitle" style="font-size:19px">Добро пожаловать</strong>
+           </div>
+           <p>Войди или создай аккаунт удобным способом.</p>
+         </div>
+         <div class="card">
+           <div class="auth-tabs">
+             <button class="auth-tab active" onclick="showTab('login')">Войти</button>
+             <button class="auth-tab" onclick="showTab('register')">Регистрация</button>
+           </div>
+
+           <div id="errorMsg" class="error-msg"></div>
+
+           <div id="googleAuth" class="auth-google">
+             <div class="auth-google-copy">
+               <span class="auth-google-icon">G</span>
+               <div><strong>Быстрый вход через Google</strong><span>Один аккаунт для входа и регистрации</span></div>
+             </div>
+             <div id="googleButton"></div>
+           </div>
+           <div class="auth-divider"><span>или по username</span></div>
+
+           <div id="loginForm">
+             <div class="form-group">
+               <label class="form-label">Username</label>
+              <input type="text" id="loginUsername" class="form-input" placeholder="Твой username">
+            </div>
+            <div class="form-group">
+              <label class="form-label">Пароль</label>
+              <input type="password" id="loginPassword" class="form-input" placeholder="••••••••">
+            </div>
+            <button class="btn btn-primary btn-full" onclick="login()" style="margin-top:8px">Войти →</button>
+           </div>
+
+           <div id="registerForm" style="display:none">
+             <p class="auth-register-note">После входа через Google можно будет придумать username и пароль для обычного входа.</p>
+             <div id="onboardingForm" style="display:none">
+              <p style="color:var(--text-secondary); font-size:14px; line-height:1.5; margin-bottom:16px;">
+                Google подтверждён. Заверши регистрацию — эти данные нужны для входа по username и паролю.
+              </p>
+              <div class="form-group">
+                <label class="form-label">Username</label>
+                <input type="text" id="onboardingUsername" class="form-input" placeholder="например, azim_2026" autocomplete="username">
+              </div>
+               <div class="form-group">
+                 <label class="form-label">Пароль</label>
+                 <input type="password" id="onboardingPassword" class="form-input" placeholder="Минимум 6 символов" autocomplete="new-password">
+               </div>
+               <div class="form-group">
+                 <label class="form-label">Факультет</label>
+                 <select id="onboardingFaculty" class="form-select">
+                   <option value="">Выбери факультет</option>
+                 </select>
+               </div>
+               <div class="form-group">
+                 <label class="form-label">Курс</label>
+                 <select id="onboardingCourse" class="form-select">
+                   <option value="">Выбери курс</option>
+                   <option value="1">1 курс</option>
+                   <option value="2">2 курс</option>
+                   <option value="3">3 курс</option>
+                   <option value="4">4 курс</option>
+                   <option value="5">5 курс</option>
+                   <option value="6">6 курс</option>
+                 </select>
+               </div>
+               <div class="form-group">
+                 <label class="form-label">Язык предметов</label>
+                 <select id="onboardingLanguage" class="form-select">
+                   <option value="">Выбери язык</option>
+                   <option value="ru">Русский</option>
+                   <option value="tj">Таджикский</option>
+                   <option value="en">Английский</option>
+                 </select>
+               </div>
+               <button class="btn btn-primary btn-full" onclick="completeOnboarding()">Завершить регистрацию →</button>
+            </div>
+          </div>
+          <p class="auth-note">MedUp создан для учебной подготовки и не заменяет официальные материалы университета.</p>
+        </div>
+      </div>
+    </section>
   </div>
 
 <script>
@@ -136,22 +228,93 @@
     if (localStorage.getItem('token')) window.location.href = '/';
   })();
 
-  document.addEventListener('DOMContentLoaded', async () => {
-    const res = await fetch('/tests/faculties');
-    const faculties = await res.json();
-    document.getElementById('regFaculty').innerHTML =
-      '<option value="">Выбери факультет</option>' +
-      faculties.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+  let pendingGoogleToken = null;
+  let onboardingMode = false;
+
+  async function initGoogle() {
+    try {
+      const res = await fetch('/auth/config');
+      const config = await res.json();
+      if (!config.google_client_id) {
+        document.getElementById('googleButton').textContent = 'Google-вход пока не настроен';
+        return;
+      }
+      if (!window.google?.accounts?.id) {
+        setTimeout(initGoogle, 250);
+        return;
+      }
+      google.accounts.id.initialize({
+        client_id: config.google_client_id,
+        callback: handleGoogleCredential,
+      });
+       google.accounts.id.renderButton(document.getElementById('googleButton'), {
+         theme: 'outline',
+         size: 'large',
+         width: 350,
+         text: 'continue_with',
+         locale: 'ru',
+       });
+    } catch {
+      document.getElementById('googleButton').textContent = 'Не удалось загрузить Google-вход';
+    }
+  }
+
+  async function loadOnboardingFaculties() {
+    const select = document.getElementById('onboardingFaculty');
+    if (!select) return;
+    try {
+      const res = await fetch('/tests/faculties');
+      const faculties = await res.json();
+      if (!res.ok) throw new Error();
+      select.innerHTML = '<option value="">Выбери факультет</option>' +
+        faculties.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+    } catch {
+      select.innerHTML = '<option value="">Не удалось загрузить факультеты</option>';
+    }
+  }
+
+  document.addEventListener('DOMContentLoaded', () => {
+    initGoogle();
+    loadOnboardingFaculties();
   });
 
   function showTab(tab) {
+    if (onboardingMode) tab = 'register';
     document.querySelectorAll('.auth-tab').forEach((el, i) => {
       el.classList.toggle('active', (i === 0 && tab === 'login') || (i === 1 && tab === 'register'));
     });
     document.getElementById('loginForm').style.display = tab === 'login' ? 'block' : 'none';
     document.getElementById('registerForm').style.display = tab === 'register' ? 'block' : 'none';
+     document.getElementById('googleAuth').style.display = onboardingMode ? 'none' : 'block';
+     document.querySelector('.auth-divider').style.display = tab === 'login' && !onboardingMode ? 'flex' : 'none';
+     document.getElementById('onboardingForm').style.display = onboardingMode ? 'block' : 'none';
     document.getElementById('errorMsg').style.display = 'none';
   }
+
+  function openAuth(tab = 'login') {
+    const modal = document.getElementById('authCard');
+    modal.classList.add('is-open');
+    modal.setAttribute('aria-hidden', 'false');
+    document.body.style.overflow = 'hidden';
+    showTab(tab);
+     const firstField = document.querySelector(tab === 'login' ? '#loginUsername' : '#googleButton');
+    firstField?.focus();
+  }
+
+  function closeAuth() {
+    const modal = document.getElementById('authCard');
+    modal.classList.remove('is-open');
+    modal.setAttribute('aria-hidden', 'true');
+    document.body.style.overflow = '';
+  }
+
+  document.addEventListener('keydown', (event) => {
+    if (event.key === 'Escape') closeAuth();
+  });
+
+  document.getElementById('authCard').addEventListener('click', (event) => {
+    if (event.target.id === 'authCard') closeAuth();
+  });
 
   function showError(msg) {
     const el = document.getElementById('errorMsg');
@@ -160,14 +323,14 @@
   }
 
   async function login() {
-    const email = document.getElementById('loginEmail').value.trim();
+    const username = document.getElementById('loginUsername').value.trim();
     const password = document.getElementById('loginPassword').value;
-    if (!email || !password) { showError('Заполни все поля'); return; }
+    if (!username || !password) { showError('Заполни все поля'); return; }
 
     const res = await fetch('/auth/login', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password })
+      body: JSON.stringify({ username, password })
     });
 
     const data = await res.json();
@@ -178,28 +341,47 @@
     window.location.href = '/';
   }
 
-  async function register() {
-    const name = document.getElementById('regName').value.trim();
-    const email = document.getElementById('regEmail').value.trim();
-    const phone = document.getElementById('regPhone').value.trim();
-    const password = document.getElementById('regPassword').value;
-    const facultyId = document.getElementById('regFaculty').value;
-    const course = document.getElementById('regCourse').value;
-    const adminCode = document.getElementById('regAdminCode').value;
-
-    if (!name || !email || !password) { showError('Заполни все поля'); return; }
-    if (!facultyId) { showError('Выбери факультет'); return; }
-    if (password.length < 6) { showError('Пароль минимум 6 символов'); return; }
-
-    const res = await fetch('/auth/register', {
+  async function handleGoogleCredential(response) {
+    const res = await fetch('/auth/google', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password, course, facultyId, adminCode, phone })
+      body: JSON.stringify({ credential: response.credential })
     });
-
     const data = await res.json();
     if (!res.ok) { showError(data.error); return; }
+    if (data.needs_onboarding) {
+      pendingGoogleToken = data.token;
+      onboardingMode = true;
+      showTab('register');
+      document.getElementById('authDialogTitle').textContent = 'Заверши регистрацию';
+      document.getElementById('onboardingUsername').focus();
+      return;
+    }
+    localStorage.setItem('token', data.token);
+    localStorage.setItem('user', JSON.stringify(data.user));
+    window.location.href = '/';
+  }
 
+  async function completeOnboarding() {
+    const username = document.getElementById('onboardingUsername').value.trim();
+    const password = document.getElementById('onboardingPassword').value;
+    const faculty_id = document.getElementById('onboardingFaculty').value;
+    const course = document.getElementById('onboardingCourse').value;
+    const language = document.getElementById('onboardingLanguage').value;
+    if (!username || !password || !faculty_id || !course || !language) {
+      showError('Заполни username, пароль, факультет, курс и язык');
+      return;
+    }
+    const res = await fetch('/auth/complete-profile', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${pendingGoogleToken}`,
+      },
+      body: JSON.stringify({ username, password, faculty_id, course, language })
+    });
+    const data = await res.json();
+    if (!res.ok) { showError(data.error); return; }
     localStorage.setItem('token', data.token);
     localStorage.setItem('user', JSON.stringify(data.user));
     window.location.href = '/';

@@ -6,14 +6,14 @@
   <title>MED-UP — Предметы</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#3B7DD8">
+  <meta name="theme-color" content="#0B7F4A">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="apple-mobile-web-app-title" content="MED-UP">
+  <meta name="apple-mobile-web-app-title" content="MedUp">
   <link rel="icon" type="image/png" href="/icons/favicon.png">
 </head>
 <body>
@@ -79,6 +79,29 @@
     <div id="subjectsList"></div>
   </div>
 
+  <div id="aiModalOverlay" class="ai-modal-overlay">
+    <div class="ai-modal">
+      <div class="ai-modal-head">
+        <h2 id="aiModalTitle">🧠 Тематизация книги</h2>
+        <button class="modal-close" onclick="closeAiModal()">✕</button>
+      </div>
+      <div id="aiStageBar" class="ai-stage-bar">
+        <span class="active">Подготовка</span><i></i>
+        <span>Поиск дублей</span><i></i>
+        <span>Формирование тем</span><i></i>
+        <span>Проверка</span>
+      </div>
+      <div id="aiTimer" class="ai-timer">⏱ 0:00</div>
+      <div id="aiModalStatus" class="ai-modal-status"></div>
+      <div id="aiDuplicatePanel" class="ai-duplicate-panel"></div>
+      <div id="aiTopicList" class="ai-topic-list"></div>
+      <div class="ai-modal-actions">
+        <button class="btn btn-primary" id="aiApplyBtn" onclick="aiApply()" disabled>📥 Применить темы</button>
+        <button class="btn btn-secondary" onclick="closeAiModal()">Отмена</button>
+      </div>
+    </div>
+  </div>
+
   <script src="shared.js"></script>
   <script>
     if (!isAdmin) window.location.href = '/';
@@ -113,15 +136,32 @@
       if (subjects.length === 0) { container.innerHTML = '<p style="color:var(--text-secondary); font-size:14px;">Предметы не найдены</p>'; return; }
 
       const langLabels = { ru: 'РУ', tj: 'ТЧ', en: 'АНГ' };
-      container.innerHTML = subjects.map(s => `
-        <div class="subject-card" id="subj-${s.id}">
+      container.innerHTML = subjects.map(s => {
+        const mcqTotal = parseInt(s.mcq_count);
+        const allHaveTopics = mcqTotal > 0 && parseInt(s.topic_count) === mcqTotal;
+        const aiDisabled = mcqTotal === 0;
+        const aiClass = aiDisabled ? 'ai-btn-disabled' : '';
+        const aiIcon = allHaveTopics ? '✅' : '🧠';
+        const aiTitle = aiDisabled ? 'Нет вопросов' : allHaveTopics ? 'Всё тематизировано' : 'Тематизировать через ИИ';
+        return `
+        <div class="subject-card-card" id="subj-${s.id}">
           <div class="subject-info">
             <span class="subject-name">${s.name}</span>
-            <span class="subject-count">${s.faculty_name || '—'} · ${s.course} курс · ${langLabels[s.language] || s.language} · ${s.mcq_count} MCQ · ${s.open_count} открытых</span>
+            <div class="subject-meta-tags">
+              <span class="subject-tag subject-tag-faculty">🏛 ${s.faculty_name || '—'}</span>
+              <span class="subject-tag subject-tag-course">📚 ${s.course} курс</span>
+              <span class="subject-tag subject-tag-lang">🌐 ${langLabels[s.language] || s.language}</span>
+              <span class="subject-tag subject-tag-count">📝 ${s.mcq_count} MCQ</span>
+              <span class="subject-tag subject-tag-count">📄 ${s.open_count} открытых</span>
+            </div>
           </div>
-          <button class="btn-secondary" style="padding:6px 12px; font-size:13px;" onclick="window.location.href='/editor.html?subject_id=${s.id}'">✏️ Редактор</button>
-          <button class="btn-delete" onclick="deleteSubject(${s.id})">🗑</button>
-        </div>`).join('');
+          <div style="display:flex; gap:6px; flex-shrink:0; align-items:center;">
+            <button class="ai-btn ${aiClass}" onclick="aiTopicize(${s.id})" title="${aiTitle}" ${aiDisabled ? 'disabled' : ''}>${aiIcon} Темы</button>
+            <button class="btn-secondary" style="padding:7px 14px; font-size:13px; border-radius:8px;" onclick="window.location.href='/editor.html?subject_id=${s.id}'">✏️ Редактор</button>
+            <button class="btn-delete" onclick="deleteSubject(${s.id})">🗑</button>
+          </div>
+        </div>`;
+      }).join('');
     }
 
     async function uploadFile() {
@@ -148,6 +188,226 @@
     async function deleteSubject(id) {
       if (!confirm('Удалить предмет и все его вопросы?')) return;
       await fetch(`/tests/subjects/${id}`, { method: 'DELETE', headers: authHeaders() });
+      loadSubjects();
+    }
+
+    let aiPendingData = null;
+    let aiPhase = 'loading';
+    let aiTimerInterval = null;
+    let aiStageInterval = null;
+    let aiStartedAt = 0;
+
+    function setAiStage(index) {
+      document.querySelectorAll('#aiStageBar span').forEach((el, i) => {
+        el.classList.toggle('active', i === index);
+        el.classList.toggle('done', i < index);
+      });
+    }
+
+    function startAiProgress() {
+      aiStartedAt = Date.now();
+      setAiStage(0);
+      aiTimerInterval = setInterval(() => {
+        const seconds = Math.floor((Date.now() - aiStartedAt) / 1000);
+        document.getElementById('aiTimer').textContent = `⏱ ${Math.floor(seconds / 60)}:${String(seconds % 60).padStart(2, '0')}`;
+      }, 250);
+      let stage = 0;
+      const messages = [
+        '⏳ Подготавливаю вопросы для ИИ...',
+        '🔎 ИИ сравнивает похожие формулировки и ищет дубли...',
+        '🧠 ИИ формирует смысловые тематические группы...',
+        '🔬 Проверяю распределение вопросов по результату...'
+      ];
+      aiStageInterval = setInterval(() => {
+        stage = Math.min(stage + 1, 3);
+        setAiStage(stage);
+        document.getElementById('aiModalStatus').textContent = messages[stage];
+      }, 2200);
+      document.getElementById('aiModalStatus').textContent = messages[0];
+    }
+
+    function stopAiProgress() {
+      clearInterval(aiTimerInterval);
+      clearInterval(aiStageInterval);
+      aiTimerInterval = null;
+      aiStageInterval = null;
+    }
+
+    async function aiTopicize(subjectId) {
+      const overlay = document.getElementById('aiModalOverlay');
+      const status = document.getElementById('aiModalStatus');
+      overlay.classList.add('open');
+      document.getElementById('aiModalTitle').textContent = '🧠 Тематизация книги';
+      document.getElementById('aiDuplicatePanel').innerHTML = '';
+      document.getElementById('aiTopicList').innerHTML = '';
+      document.getElementById('aiApplyBtn').disabled = true;
+      document.getElementById('aiApplyBtn').textContent = '📥 Применить темы';
+      aiPendingData = null;
+      aiPhase = 'loading';
+      startAiProgress();
+
+      try {
+        const res = await fetch(`/tests/subjects/${subjectId}/ai-topicize`, {
+          method: 'POST',
+          headers: authHeaders()
+        });
+        const data = await res.json();
+        stopAiProgress();
+        if (!res.ok) throw new Error(data.error || 'Ошибка Gemini');
+        if (data.all_done) {
+          setAiStage(3);
+          status.textContent = '✅ Все вопросы уже имеют темы';
+          return;
+        }
+
+        aiPendingData = data;
+        setAiStage(3);
+        showAiDuplicates(data);
+      } catch (err) {
+        stopAiProgress();
+        status.textContent = `❌ ${err.message}`;
+      }
+    }
+
+    function showAiDuplicates(data) {
+      const duplicates = data.duplicates || [];
+      const panel = document.getElementById('aiDuplicatePanel');
+      const apply = document.getElementById('aiApplyBtn');
+      if (!duplicates.length) {
+        document.getElementById('aiModalStatus').textContent = '✅ Дубли не найдены. Темы готовы к проверке.';
+        renderAiTopics(data);
+        return;
+      }
+
+      aiPhase = 'duplicates';
+      document.getElementById('aiModalTitle').textContent = '🧹 Проверка дублей';
+      document.getElementById('aiModalStatus').textContent = `Найдено возможных дублей: ${duplicates.length}. ИИ ничего не удаляет автоматически.`;
+      panel.innerHTML = `
+        <div class="ai-duplicate-head"><strong>Решение администратора</strong><span>Выбери действие для каждой пары</span></div>
+        ${duplicates.map((d, i) => `
+          <div class="ai-duplicate-row">
+            <div class="ai-duplicate-kind">${
+              d.kind === 'exact' ? 'Точный дубль' :
+              d.kind === 'reordered_answers' ? 'Дубль с переставленными вариантами' :
+              d.kind === 'same_question_different_answers' ? 'Одинаковый вопрос, разные варианты' :
+              'Похожие вопросы — нужна проверка'
+            }</div>
+            <div class="ai-duplicate-confidence">${d.confidence === 'high' ? 'Высокая' : d.confidence === 'low' ? 'Низкая' : 'Средняя'} уверенность</div>
+            <div class="ai-duplicate-questions">
+              ${d.questions.map(q => `<div><b>№${q.number}</b> ${escapeHtml(q.text)}</div>`).join('')}
+            </div>
+            <div class="ai-duplicate-reason">${escapeHtml(d.reason)}</div>
+            <select class="ai-duplicate-choice" data-duplicate-index="${i}">
+              <option value="keep">Оставить оба</option>
+              <option value="first">Удалить вопрос №${d.questions[0].number}</option>
+              <option value="second">Удалить вопрос №${d.questions[1].number}</option>
+            </select>
+          </div>
+        `).join('')}`;
+      apply.disabled = false;
+      apply.textContent = 'Продолжить к темам';
+    }
+
+    async function continueFromDuplicates() {
+      const selected = [];
+      document.querySelectorAll('.ai-duplicate-choice').forEach(select => {
+        const d = aiPendingData.duplicates[Number(select.dataset.duplicateIndex)];
+        if (select.value === 'first') selected.push(d.question_ids[0]);
+        if (select.value === 'second') selected.push(d.question_ids[1]);
+      });
+
+      if (selected.length && !confirm(`Удалить выбранных вопросов: ${selected.length}? Это действие нельзя отменить.`)) return;
+      const apply = document.getElementById('aiApplyBtn');
+      apply.disabled = true;
+      apply.textContent = '⏳ Сохраняю решения...';
+      if (selected.length) {
+        const res = await fetch(`/tests/subjects/${aiPendingData.subject_id}/ai-duplicates-apply`, {
+          method: 'POST', headers: authHeaders(), body: JSON.stringify({ question_ids: selected })
+        });
+        const data = await res.json();
+        if (!res.ok) {
+          document.getElementById('aiModalStatus').textContent = `❌ ${data.error || 'Ошибка удаления дублей'}`;
+          apply.disabled = false;
+          return;
+        }
+      }
+      renderAiTopics(aiPendingData);
+    }
+
+    function renderAiTopics(data) {
+      aiPhase = 'topics';
+      document.getElementById('aiModalTitle').textContent = '🧠 Предложенные темы';
+      document.getElementById('aiDuplicatePanel').innerHTML = '';
+      document.getElementById('aiModalStatus').textContent = `Найдено тем: ${data.topics.length}. Проверь названия перед применением.`;
+      document.getElementById('aiTopicList').innerHTML = data.topics.map((topic, i) => `
+        <div class="ai-topic-row">
+          <div class="ai-topic-main">
+            <span class="ai-topic-dot"></span>
+            <input class="ai-topic-name" data-topic-index="${i}" value="${escapeHtml(topic.name)}">
+            <strong>${topic.question_ids.length}</strong>
+          </div>
+          <button class="ai-preview-toggle" onclick="toggleAiPreview(${i})">Вопросы</button>
+          <div class="ai-topic-preview" id="aiPreview${i}"></div>
+        </div>
+      `).join('');
+      const apply = document.getElementById('aiApplyBtn');
+      apply.disabled = false;
+      apply.textContent = '📥 Применить темы';
+    }
+
+    function escapeHtml(value) {
+      return String(value || '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    function toggleAiPreview(index) {
+      const el = document.getElementById(`aiPreview${index}`);
+      const topic = aiPendingData?.topics?.[index];
+      if (!el || !topic) return;
+      if (el.classList.contains('open')) {
+        el.classList.remove('open');
+        return;
+      }
+      el.textContent = `Номера вопросов: ${topic.question_numbers.join(', ')}`;
+      el.classList.add('open');
+    }
+
+    function closeAiModal() {
+      stopAiProgress();
+      document.getElementById('aiModalOverlay').classList.remove('open');
+      aiPendingData = null;
+    }
+
+    async function aiApply() {
+      if (!aiPendingData) return;
+      if (aiPhase === 'duplicates') {
+        await continueFromDuplicates();
+        return;
+      }
+      const apply = document.getElementById('aiApplyBtn');
+      apply.disabled = true;
+      apply.textContent = '⏳ Сохраняю...';
+      const topics = aiPendingData.topics.map((topic, i) => ({
+        name: document.querySelector(`[data-topic-index="${i}"]`).value.trim(),
+        question_ids: topic.question_ids
+      })).filter(topic => topic.name && topic.question_ids.length);
+
+      const res = await fetch(`/tests/subjects/${aiPendingData.subject_id}/ai-topicize-apply`, {
+        method: 'POST',
+        headers: authHeaders(),
+        body: JSON.stringify({ topics })
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        document.getElementById('aiModalStatus').textContent = `❌ ${data.error || 'Ошибка сохранения'}`;
+        apply.disabled = false;
+        apply.textContent = '📥 Применить';
+        return;
+      }
+      closeAiModal();
       loadSubjects();
     }
   </script>

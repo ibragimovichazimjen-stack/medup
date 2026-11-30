@@ -6,12 +6,13 @@
   <title>MED-UP — Тест</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="stylesheet" href="analysis.css">
+  <link rel="stylesheet" href="cheatsheets.css">
   <style>body { padding-top: 60px; }</style>
   <link rel="manifest" href="/manifest.json">
-  <meta name="theme-color" content="#3B7DD8">
+  <meta name="theme-color" content="#0B7F4A">
   <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -57,23 +58,7 @@
 
   <div id="analysisSection" class="card analysis-wide" style="display:none">
     <h2 class="section-title">Разбор по вопросам</h2>
-    <div class="analysis-layout">
-      <div class="analysis-main">
-        <div id="analysisGrid"></div>
-      </div>
-      <div id="topicSidebar" class="topic-sidebar" style="display:none">
-        <div class="topic-sidebar-title">Темы</div>
-        <div id="topicList"></div>
-        <button class="btn btn-secondary btn-full" onclick="openAddTopicForm()" style="margin-top:10px;">+ Добавить тему</button>
-        <div id="addTopicForm" style="display:none; margin-top:10px;">
-          <input type="text" id="newTopicName" class="modal-input" placeholder="Название темы" style="margin-bottom:8px;">
-          <div style="display:flex; gap:8px;">
-            <button class="btn btn-primary" onclick="createTopic()" style="flex:1;">Создать</button>
-            <button class="btn btn-secondary" onclick="closeAddTopicForm()">✕</button>
-          </div>
-        </div>
-      </div>
-    </div>
+    <div id="analysisGrid"></div>
   </div>
 
   <script src="shared.js"></script>
@@ -115,6 +100,7 @@
       }
       if (examMode === 'browse') { await runBrowse(); return; }
       if (examMode === 'analysis') { await runAnalysis(); return; }
+      if (examMode === 'cheatsheets') { await runCheatSheets(); return; }
       await runTest();
     }
 
@@ -482,5 +468,6 @@
     }
   </script>
   <script src="analysis.js"></script>
+  <script src="cheatsheets.js"></script>
 </body>
 </html>

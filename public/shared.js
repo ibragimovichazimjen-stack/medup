@@ -1,4 +1,10 @@
 (function() {
+  // Подключаем шрифт логотипа
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://fonts.googleapis.com/css2?family=Unbounded:wght@600&display=swap';
+  document.head.appendChild(link);
+
   const saved = localStorage.getItem('theme') || 'light';
   document.documentElement.setAttribute('data-theme', saved);
   const token = localStorage.getItem('token');
@@ -50,22 +56,16 @@ function buildNav(activePage) {
   const role = currentUser.role || 'student';
   const effectiveRole = isAdminModeOn() ? role : 'student';
 
-    // Временно заморожено — легко разморозить, просто верни roles обратно
-  // на ['student', 'admin', 'superadmin'] у нужного пункта.
-  const FROZEN_SECTIONS = ['leaderboard', 'chat'];
-  
   const allLinks = [
     { href: '/tests.html', label: 'Тесты', key: 'tests', icon: '📝', roles: ['student', 'admin', 'superadmin'] },
-    { href: '/leaderboard.html', label: 'Лидеры', key: 'leaderboard', icon: '🏆', roles: ['student', 'admin', 'superadmin'] },
-    { href: '/hiddenchat.html', label: 'Чат', key: 'chat', icon: '💬', roles: ['student', 'admin', 'superadmin'] },
     { href: '/profile.html', label: 'Профиль', key: 'profile', icon: '👤', roles: ['student', 'admin', 'superadmin'] },
     { href: '/admin.html', label: 'База', key: 'admin', icon: '📚', roles: ['admin', 'superadmin'] },
     { href: '/users.html', label: 'Люди', key: 'users', icon: '👥', roles: ['superadmin'] },
-  ].filter(l => !FROZEN_SECTIONS.includes(l.key));
+  ];
 
   const pageTitles = {
-    home: 'Главная', tests: 'Тесты', leaderboard: 'Лидеры',
-    chat: 'Чат', profile: 'Профиль', admin: 'База', users: 'Пользователи'
+    home: 'Главная', tests: 'Тесты',
+    profile: 'Профиль', admin: 'База', users: 'Пользователи'
   };
   const mobilePageTitle = pageTitles[activePage] || '';
 
@@ -85,11 +85,17 @@ function buildNav(activePage) {
   const topHeader = `
     <header class="header">
       <a href="/" class="logo logo-link">
-        <svg width="32" height="32" viewBox="0 0 32 32" fill="none">
-          <rect width="32" height="32" rx="8" fill="var(--primary)"/>
-          <path d="M16 7v18M7 16h18" stroke="white" stroke-width="3.5" stroke-linecap="round"/>
+        <svg width="36" height="36" viewBox="0 0 120 120" fill="none" style="flex:none;">
+          <rect x="4" y="4" width="112" height="112" rx="28" fill="var(--primary)"/>
+          <path d="M4 96 L28 73 L44 87 L64 61 L86 85 L116 65 V120 H4 Z" fill="white" fill-opacity="0.16"/>
+          <path d="M4 108 L22 93 L40 103 L58 83 L78 103 L96 91 L116 105 V120 H4 Z" fill="white" fill-opacity="0.30"/>
+          <path d="M16 72 H37 L46 86 L58 36 L68 80 L75 64 H90" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M80 52 L98 34 M84 34 H98 V48" stroke="white" stroke-width="6" stroke-linecap="round" stroke-linejoin="round"/>
+          <circle cx="60" cy="16" r="3.3" fill="var(--gold)"/>
+          <circle cx="53.5" cy="17" r="2.4" fill="var(--gold)"/>
+          <circle cx="66.5" cy="17" r="2.4" fill="var(--gold)"/>
         </svg>
-        <span class="logo-text">MED<span class="logo-accent">UP</span></span>
+        <span class="logo-text" style="font-family:var(--font-logo);">Med<span class="logo-accent">Up</span></span>
       </a>
       <nav class="nav-links">${topLinksHtml}</nav>
       <div style="display:flex; align-items:center; gap:10px;">

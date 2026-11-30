@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+?<!DOCTYPE html>
 <html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -6,7 +6,7 @@
   <title>MED-UP — Редактор</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
   <link rel="manifest" href="/manifest.json">
 <meta name="theme-color" content="#3B7DD8">
@@ -60,26 +60,6 @@
     <button class="btn btn-primary" id="saveMetaBtn" onclick="saveMeta()">Сохранить</button>
   </div>
 
-  <!-- Блок одобрения/отклонения — сразу под метаданными, до списка вопросов -->
-  <div class="card" id="approveCard" style="display:none;">
-    <h2 class="section-title" style="margin-bottom:14px;">Решение по файлу</h2>
-
-    <div id="approveError" style="display:none; color:var(--error-text); background:var(--error-bg); padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:14px;"></div>
-    <div id="approveSuccess" style="display:none; color:var(--success-text); background:var(--success-bg); padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:14px;"></div>
-
-    <button class="btn btn-primary btn-full" onclick="approveReview()" id="approveBtn">✅ Одобрить и загрузить в базу</button>
-    <button class="btn btn-secondary btn-full" onclick="openRejectForm()" id="rejectBtn" style="margin-top:10px; color:var(--error-text); border-color:var(--error-text);">❌ Не одобрить</button>
-
-    <div id="rejectForm" style="display:none; margin-top:14px;">
-      <p class="modal-label" style="margin-bottom:6px;">Причина отклонения</p>
-      <textarea id="rejectComment" class="modal-input" placeholder="Например: уже есть в базе, прошлогодний неактуальный тест..." style="width:100%; min-height:70px; margin-bottom:12px;"></textarea>
-      <div style="display:flex; gap:10px;">
-        <button class="btn btn-primary" style="background:var(--error-text);" onclick="confirmReject()">Подтвердить отклонение</button>
-        <button class="btn btn-secondary" onclick="closeRejectForm()">Отмена</button>
-      </div>
-    </div>
-  </div>
-
   <div class="card" id="questionsCard">
     <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:16px;">
       <h2 class="section-title" style="margin:0" id="questionsHeader">Вопросы (0)</h2>
@@ -117,32 +97,20 @@
 
     const urlParams = new URLSearchParams(window.location.search);
     const subjectId = urlParams.get('subject_id');
-    const chatMessageId = urlParams.get('chat_message_id');
-    const mode = chatMessageId ? 'review' : 'subject';
 
     let editingRef = null;
     let allQuestions = [];
-    let pendingQuestions = [];
-    let pendingOpenQuestions = [];
-    let nextLocalId = 1;
 
     document.addEventListener('DOMContentLoaded', async () => {
       await loadFaculties();
 
-      if (mode === 'review') {
+      if (!subjectId) {
+        document.getElementById('editorSubtitle').textContent = 'Предмет не указан';
         document.getElementById('saveMetaBtn').style.display = 'none';
-        document.getElementById('editorTitle').textContent = 'Редактор — файл на проверке';
-        document.getElementById('approveCard').style.display = 'block';
-        await loadReviewFile();
-      } else {
-        if (!subjectId) {
-          document.getElementById('editorSubtitle').textContent = 'Предмет не указан';
-          document.getElementById('saveMetaBtn').style.display = 'none';
-          return;
-        }
-        await loadSubjectMeta();
-        await loadQuestions();
+        return;
       }
+      await loadSubjectMeta();
+      await loadQuestions();
     });
 
     function autoGrow(el) {
@@ -212,113 +180,14 @@
       renderQuestions();
     }
 
-    // ---------- Режим: файл на проверке из чата ----------
-
-    async function loadReviewFile() {
-      const res = await fetch(`/hiddenchat/messages/${chatMessageId}/parse-file`, { headers: authHeaders() });
-      const data = await res.json();
-
-      if (!res.ok) {
-        document.getElementById('editorSubtitle').textContent = data.error || 'Ошибка загрузки файла';
-        document.getElementById('questionsCard').style.display = 'none';
-        document.getElementById('approveCard').style.display = 'none';
-        return;
-      }
-
-      document.getElementById('editorSubtitle').textContent = `Файл: ${data.suggestedName}.txt — проверь и одобри перед загрузкой в базу`;
-      document.getElementById('editName').value = data.suggestedName || '';
-      document.getElementById('editFaculty').value = data.faculty_id || '';
-      document.getElementById('editCourse').value = data.course || 1;
-      document.getElementById('editLanguage').value = data.language || 'ru';
-
-      pendingQuestions = (data.mcq || []).map(q => ({ ...q, _localId: nextLocalId++ }));
-      pendingOpenQuestions = data.open || [];
-      renderQuestions();
-    }
-
-    async function approveReview() {
-      document.getElementById('approveError').style.display = 'none';
-      document.getElementById('approveSuccess').style.display = 'none';
-
-      const name = document.getElementById('editName').value.trim();
-      const faculty_id = document.getElementById('editFaculty').value || null;
-      const course = document.getElementById('editCourse').value;
-      const language = document.getElementById('editLanguage').value;
-
-      if (!name) { showApproveError('Введи название предмета'); return; }
-      if (pendingQuestions.length === 0) { showApproveError('Нет ни одного вопроса для загрузки'); return; }
-
-      const cleanMcq = pendingQuestions.map(({ _localId, ...rest }) => rest);
-
-      const res = await fetch(`/hiddenchat/messages/${chatMessageId}/approve`, {
-        method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({ name, faculty_id, course, language, mcq: cleanMcq, open: pendingOpenQuestions })
-      });
-      const data = await res.json();
-
-      if (!res.ok) { showApproveError(data.error); return; }
-
-      finishReviewDecision('Одобрено и загружено в базу.');
-    }
-
-    function openRejectForm() {
-      document.getElementById('rejectForm').style.display = 'block';
-      document.getElementById('rejectComment').focus();
-    }
-
-    function closeRejectForm() {
-      document.getElementById('rejectForm').style.display = 'none';
-      document.getElementById('rejectComment').value = '';
-    }
-
-    async function confirmReject() {
-      const comment = document.getElementById('rejectComment').value.trim();
-      if (!comment) { alert('Напиши причину отклонения'); return; }
-
-      document.getElementById('approveError').style.display = 'none';
-      document.getElementById('approveSuccess').style.display = 'none';
-
-      const res = await fetch(`/hiddenchat/messages/${chatMessageId}/reject`, {
-        method: 'POST', headers: authHeaders(),
-        body: JSON.stringify({ comment })
-      });
-      const data = await res.json();
-      if (!res.ok) { showApproveError(data.error); return; }
-
-      finishReviewDecision('Файл отклонён.');
-    }
-
-    function finishReviewDecision(message) {
-      document.getElementById('approveBtn').style.display = 'none';
-      document.getElementById('rejectBtn').style.display = 'none';
-      document.getElementById('rejectForm').style.display = 'none';
-      const el = document.getElementById('approveSuccess');
-      el.innerHTML = `${message} <a href="/hiddenchat.html" style="color:var(--success-text); font-weight:600;">← Вернуться в чат</a>`;
-      el.style.display = 'block';
-    }
-
-    function showApproveError(msg) {
-      const el = document.getElementById('approveError');
-      el.textContent = msg;
-      el.style.display = 'block';
-    }
-
-    // ---------- Общее: список вопросов (оба режима) ----------
-
-    function getSourceArray() {
-      return mode === 'review' ? pendingQuestions : allQuestions;
-    }
-
-    function getRef(q) {
-      return mode === 'review' ? q._localId : q.id;
-    }
+    // ---------- Общее: список вопросов ----------
 
     function filterAndRender() {
       renderQuestions();
     }
 
     function renderQuestions(highlightRef) {
-      const source = getSourceArray();
+      const source = allQuestions;
       const query = document.getElementById('questionSearch').value.trim().toLowerCase();
 
       const visible = query
@@ -343,7 +212,7 @@
 
       document.getElementById('questionsList').innerHTML = visible.map(q => {
         const originalIndex = source.indexOf(q);
-        const ref = getRef(q);
+        const ref = q.id;
         return `
         <div class="review-item" data-qkey="${ref}">
           <div class="q">${originalIndex + 1}. ${q.question}</div>
@@ -390,8 +259,8 @@
       if (ref !== null) {
         editingRef = ref;
         document.getElementById('questionFormTitle').textContent = 'Редактировать вопрос';
-        const source = getSourceArray();
-        const q = source.find(x => getRef(x) === ref);
+        const source = allQuestions;
+        const q = source.find(x => x.id === ref);
         document.getElementById('qFormText').value = q.question;
         q.answers.forEach(a => addAnswerRow(a.text, a.correct));
       } else {
@@ -425,21 +294,6 @@
       if (answers.length < 2) { alert('Нужно минимум 2 варианта ответа'); return; }
       if (!answers.some(a => a.correct)) { alert('Отметь хотя бы один правильный вариант'); return; }
 
-      if (mode === 'review') {
-        let savedRef;
-        if (editingRef !== null) {
-          const idx = pendingQuestions.findIndex(x => x._localId === editingRef);
-          pendingQuestions[idx] = { ...pendingQuestions[idx], question, answers };
-          savedRef = editingRef;
-        } else {
-          savedRef = nextLocalId++;
-          pendingQuestions.push({ question, answers, _localId: savedRef });
-        }
-        closeQuestionForm();
-        renderQuestions(savedRef);
-        return;
-      }
-
       const url = editingRef ? `/tests/questions/${editingRef}` : `/tests/subjects/${subjectId}/questions`;
       const method = editingRef ? 'PUT' : 'POST';
 
@@ -455,13 +309,6 @@
 
     async function deleteQuestion(ref) {
       if (!confirm('Удалить этот вопрос со всеми вариантами?')) return;
-
-      if (mode === 'review') {
-        const idx = pendingQuestions.findIndex(x => x._localId === ref);
-        if (idx !== -1) pendingQuestions.splice(idx, 1);
-        renderQuestions();
-        return;
-      }
 
       await fetch(`/tests/questions/${ref}`, { method: 'DELETE', headers: authHeaders() });
       await loadQuestions();

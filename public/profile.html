@@ -1,4 +1,4 @@
-<!DOCTYPE html>
+?<!DOCTYPE html>
 <html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8">
@@ -6,7 +6,7 @@
   <title>MED-UP — Профиль</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 
   <link rel="manifest" href="/manifest.json">
@@ -43,14 +43,10 @@
 
   <div class="card">
     <h2 class="section-title">Статистика</h2>
-    <div class="stats-grid stats-grid-2">
+    <div class="stats-grid">
       <div class="stat-card" id="totalTestsCard" onclick="toggleHistoryAccordion()" style="cursor:pointer;">
         <div class="stat-number" id="statTotal">—</div>
         <div class="stat-label">Тестов пройдено <span class="accordion-arrow" id="historyArrow">▸</span></div>
-      </div>
-      <div class="stat-card" id="pointsCard" onclick="window.location.href='/leaderboard.html'" style="cursor:pointer;">
-        <div class="stat-number" id="statPoints">—</div>
-        <div class="stat-label" id="statPointsLabel">Очков</div>
       </div>
     </div>
 
@@ -77,12 +73,30 @@
       <div id="settingsError" style="display:none; color:var(--error-text); background:var(--error-bg); padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:14px;"></div>
       <div id="settingsSuccess" style="display:none; color:var(--success-text); background:var(--success-bg); padding:10px 14px; border-radius:8px; font-size:14px; margin-bottom:14px;"></div>
 
-      <p class="modal-label" style="margin-bottom:8px;">Основные данные</p>
-      <input type="text" id="settingsName" class="modal-input" placeholder="Имя и фамилия" style="margin-bottom:10px;">
-      <input type="text" id="settingsLogin" class="modal-input" placeholder="Логин" style="margin-bottom:10px;">
-      <input type="tel" id="settingsPhone" class="modal-input" placeholder="Номер телефона" style="margin-bottom:10px;">
-      <input type="text" id="settingsChatNickname" class="modal-input" placeholder="Никнейм в чате" style="margin-bottom:14px;">
-      <button class="btn btn-primary btn-full" onclick="saveProfileInfo()" style="margin-bottom:20px;">Сохранить данные</button>
+       <p class="modal-label" style="margin-bottom:8px;">Основные данные</p>
+       <input type="text" id="settingsName" class="modal-input" placeholder="Имя и фамилия" style="margin-bottom:10px;">
+       <input type="text" id="settingsLogin" class="modal-input" placeholder="Логин" style="margin-bottom:10px;">
+       <input type="tel" id="settingsPhone" class="modal-input" placeholder="Номер телефона" style="margin-bottom:14px;">
+       <p class="modal-label" style="margin-bottom:8px;">Учебные данные</p>
+       <select id="settingsFaculty" class="modal-select" style="margin-bottom:10px;">
+         <option value="">Выбери факультет</option>
+       </select>
+       <select id="settingsCourse" class="modal-select" style="margin-bottom:10px;">
+         <option value="">Выбери курс</option>
+         <option value="1">1 курс</option>
+         <option value="2">2 курс</option>
+         <option value="3">3 курс</option>
+         <option value="4">4 курс</option>
+         <option value="5">5 курс</option>
+         <option value="6">6 курс</option>
+       </select>
+       <select id="settingsLanguage" class="modal-select" style="margin-bottom:14px;">
+         <option value="">Выбери язык предметов</option>
+         <option value="ru">Русский</option>
+         <option value="tj">Таджикский</option>
+         <option value="en">Английский</option>
+       </select>
+       <button class="btn btn-primary btn-full" onclick="saveProfileInfo()" style="margin-bottom:20px;">Сохранить данные</button>
 
       <hr class="modal-divider">
 
@@ -99,34 +113,28 @@
     let myFullProfile = null;
 
     document.addEventListener('DOMContentLoaded', async () => {
-      const saved = localStorage.getItem('theme') || 'light';
+    const saved = localStorage.getItem('theme') || 'light';
       document.getElementById('themeIcon').textContent = saved === 'dark' ? '☀️' : '🌙';
+      await loadFaculties();
       await loadProfile();
       await loadResults();
       await loadMasteryBlocks();
-      await loadPointsAndRank();
     });
 
-    async function loadPointsAndRank() {
-      const pointsRes = await fetch('/results/my-points', { headers: authHeaders() });
-      const pointsData = await pointsRes.json();
-      document.getElementById('statPoints').textContent = pointsData.points;
+    const LANG_LABELS_PROFILE = { ru: 'Русский', tj: 'Таджикский', en: 'Английский' };
 
-      if (myFullProfile.role === 'student') {
-        const rankRes = await fetch('/results/leaderboard', { headers: authHeaders() });
-        const rankData = await rankRes.json();
-        const myRow = rankData.rows.find(r => r.is_me);
-        if (myRow) {
-          const medals = { 1: '🥇', 2: '🥈', 3: '🥉' };
-          const medal = medals[myRow.rank];
-          document.getElementById('statPointsLabel').textContent = medal
-            ? `Очков ${medal} место ${myRow.rank}`
-            : `Очков · место ${myRow.rank}`;
-        }
+    async function loadFaculties() {
+      const select = document.getElementById('settingsFaculty');
+      try {
+        const res = await fetch('/tests/faculties');
+        const faculties = await res.json();
+        if (!res.ok) throw new Error();
+        select.innerHTML = '<option value="">Выбери факультет</option>' +
+          faculties.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
+      } catch {
+        select.innerHTML = '<option value="">Не удалось загрузить факультеты</option>';
       }
     }
-
-    const LANG_LABELS_PROFILE = { ru: 'Русский', tj: 'Таджикский', en: 'Английский' };
 
     async function loadProfile() {
       const res = await fetch('/auth/me', { headers: authHeaders() });
@@ -228,7 +236,9 @@
       document.getElementById('settingsName').value = myFullProfile.name;
       document.getElementById('settingsLogin').value = myFullProfile.email;
       document.getElementById('settingsPhone').value = myFullProfile.phone || '';
-      document.getElementById('settingsChatNickname').value = myFullProfile.chat_nickname || myFullProfile.name;
+      document.getElementById('settingsFaculty').value = myFullProfile.faculty_id || '';
+      document.getElementById('settingsCourse').value = myFullProfile.course || '';
+      document.getElementById('settingsLanguage').value = myFullProfile.language || '';
       document.getElementById('settingsCurrentPassword').value = '';
       document.getElementById('settingsNewPassword').value = '';
       hideSettingsMessages();
@@ -262,17 +272,22 @@
       const name = document.getElementById('settingsName').value.trim();
       const email = document.getElementById('settingsLogin').value.trim();
       const phone = document.getElementById('settingsPhone').value.trim();
-      const chat_nickname = document.getElementById('settingsChatNickname').value.trim();
+      const faculty_id = document.getElementById('settingsFaculty').value;
+      const course = document.getElementById('settingsCourse').value;
+      const language = document.getElementById('settingsLanguage').value;
 
       const res = await fetch('/auth/me/profile', {
         method: 'PUT', headers: authHeaders(),
-        body: JSON.stringify({ name, email, phone, chat_nickname })
+        body: JSON.stringify({ name, email, phone, faculty_id, course, language })
       });
       const data = await res.json();
       if (!res.ok) { showSettingsError(data.error); return; }
 
       const stored = JSON.parse(localStorage.getItem('user') || '{}');
       stored.name = name;
+      stored.faculty_id = Number(faculty_id);
+      stored.course = Number(course);
+      stored.language = language;
       localStorage.setItem('user', JSON.stringify(stored));
 
       showSettingsSuccess('Данные сохранены');

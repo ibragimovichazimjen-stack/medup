@@ -1,5 +1,4 @@
-/* Раздел "Разбор" — отдельная визуальная логика: сайдбар тем, широкий
-   контейнер под сетку карточек, анимация переноса при назначении темы. */
+/* Раздел "Разбор" — карточки с раскрытием, компактный тулбар */
 
 .analysis-wide {
   max-width: 1200px !important;
@@ -13,79 +12,444 @@
 
 .analysis-main { flex: 1; min-width: 0; }
 
-.qcard.admin-taggable { cursor: pointer; transition: border-color 0.15s; }
-.qcard.admin-taggable:hover { border-color: var(--primary); }
-
-.analysis-topic-section { margin-bottom: 24px; }
-.analysis-topic-heading {
-  font-size: 14px; font-weight: 700; color: var(--text-secondary);
-  text-transform: uppercase; letter-spacing: 0.5px;
-  margin-bottom: 10px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+/* ---- Шапка: поиск + фильтры + сводка ---- */
+.analysis-header {
+  margin-bottom: 16px;
 }
-.analysis-topic-untitled { opacity: 0.7; }
 
-/* Сайдбар тем */
-.topic-sidebar {
-  flex: 0 0 220px;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 14px;
+.analysis-top-row {
+  display: flex;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin-bottom: 8px;
+}
+
+.analysis-search {
+  flex: 1;
+  min-width: 140px;
+  padding: 9px 14px;
   background: var(--surface2);
-  position: sticky;
-  top: 76px;
+  color: var(--text);
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  font-size: 14px;
+  font-family: var(--font);
+  outline: none;
+  transition: border-color 0.15s;
 }
-.topic-sidebar-title { font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.5px; color: var(--text-secondary); margin-bottom: 10px; }
+.analysis-search:focus { border-color: var(--primary); }
 
-.topic-pill {
-  display: flex; align-items: center; gap: 8px;
-  padding: 8px 10px; border-radius: var(--radius-sm);
-  cursor: pointer; margin-bottom: 6px;
-  border: 1.5px solid transparent;
-  transition: all 0.15s;
+.analysis-filter-row {
+  display: flex;
+  gap: 5px;
+  flex-wrap: wrap;
 }
-.topic-pill:hover { background: var(--surface); }
-.topic-pill.active { border-color: var(--primary); background: var(--surface); }
 
-.topic-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
-.topic-pill-name { flex: 1; font-size: 13px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.topic-pill-count { font-size: 11px; color: var(--text-secondary); flex-shrink: 0; }
+.af-btn {
+  padding: 6px 12px;
+  border: 1.5px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  font-family: var(--font);
+  transition: border-color 0.15s, background 0.15s;
+  white-space: nowrap;
+}
+.af-btn:hover { border-color: var(--primary); background: var(--surface2); }
+.af-btn.active { border-color: var(--primary); background: rgba(11,127,74,0.10); color: var(--primary); }
 
-.topic-delete-btn { background: none; border: none; color: var(--text-secondary); cursor: pointer; font-size: 12px; padding: 2px 4px; flex-shrink: 0; }
-.topic-delete-btn:hover { color: var(--error-text); }
+.af-count {
+  font-size: 11px;
+  font-weight: 700;
+  margin-left: 3px;
+  opacity: 0.7;
+}
+.af-btn.active .af-count { opacity: 1; }
 
-.topic-empty-hint { font-size: 13px; color: var(--text-secondary); }
+.analysis-summary {
+  display: flex;
+  gap: 14px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-secondary);
+  padding: 0;
+}
+.analysis-summary strong { font-weight: 700; color: var(--text); }
+.s-strong strong { color: var(--success-text); }
+.s-weak strong { color: var(--warning-text); }
+.s-gray strong { color: var(--text-secondary); }
 
-/* Момент назначения темы — единственный смелый акцент раздела: карточка
-   слегка вращается и "взлетает" на новую позицию с лёгким перелётом.
-   Остальные карточки при пересортировке просто плавно съезжают на новое
-   место — смелость тратится один раз, на одной карточке за клик. */
-.qcard-flip-active { z-index: 5; position: relative; }
+.analysis-empty {
+  font-size: 14px;
+  color: var(--text-secondary);
+  padding: 20px 0;
+  text-align: center;
+}
 
-@media (prefers-reduced-motion: reduce) {
-  .qcard { transition: none !important; }
+/* ---- Колоды тем ---- */
+.analysis-deck {
+  margin-bottom: 14px;
+  border-radius: 16px;
+}
+
+.analysis-deck-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(210px, 1fr));
+  gap: 14px;
+  align-items: stretch;
+}
+
+.analysis-deck-closed {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 220px;
+  padding: 24px;
+  border: 1.5px solid var(--border);
+  background:
+    linear-gradient(135deg, rgba(11,127,74,.16), transparent 55%),
+    var(--surface);
+  color: var(--text);
+  cursor: pointer;
+  text-align: left;
+  transition: transform .2s ease, border-color .2s ease, box-shadow .2s ease;
+}
+.analysis-deck-closed::before,
+.analysis-deck-closed::after {
+  content: '';
+  position: absolute;
+  inset: 7px -7px -7px 7px;
+  z-index: -1;
+  border: 1px solid var(--border);
+  border-radius: 16px;
+  background: var(--surface2);
+}
+.analysis-deck-closed::after {
+  inset: 13px -13px -13px 13px;
+  opacity: .45;
+}
+.analysis-deck-closed:nth-child(3n + 1) { transform: rotate(-.7deg); }
+.analysis-deck-closed:nth-child(3n + 2) { transform: rotate(.45deg); }
+.analysis-deck-closed:nth-child(3n) { transform: rotate(-.25deg); }
+.analysis-deck-closed:hover {
+  transform: translateY(-4px) rotate(0);
+  border-color: var(--primary);
+  box-shadow: 0 8px 24px rgba(0,0,0,.12);
+}
+.deck-title {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.35;
+  text-align: center;
+}
+.deck-count {
+  color: var(--text-secondary);
+  font-size: 12px;
+}
+.analysis-deck-untitled { opacity: .82; }
+
+.analysis-deck-open {
+  position: relative;
+  padding: 12px;
+  border: 1.5px solid var(--primary);
+  background: var(--surface2);
+}
+.analysis-deck-open .deck-card-grid {
+  grid-template-columns: repeat(auto-fill, minmax(240px, 1fr));
+}
+.deck-close-btn {
+  display: block;
+  margin: 0 0 10px auto;
+  padding: 5px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface);
+  color: var(--text-secondary);
+  cursor: pointer;
+  font: 600 11px var(--font);
+}
+.deck-close-btn:hover { color: var(--text); border-color: var(--primary); }
+.deck-joker {
+  min-height: 270px;
+  width: 100%;
+  padding: 0;
+  border: 1.5px dashed var(--primary);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(246,196,69,.18), transparent 22%),
+    var(--surface);
+  cursor: pointer;
+  animation: deck-card-in .55s cubic-bezier(.2,.8,.2,1) both;
+  transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+}
+.deck-joker:hover {
+  transform: translateY(-5px) rotate(1deg);
+  border-color: var(--gold);
+  box-shadow: 0 12px 26px rgba(0,0,0,.18);
+}
+.joker-frame {
+  display: block;
+  width: 100%;
+  height: 100%;
+  min-height: 285px;
+  border: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: transparent;
+}
+@keyframes deck-card-in {
+  from { opacity: 0; transform: translateY(20px) rotate(-4deg) scale(.96); }
+  to { opacity: 1; transform: translateY(0) rotate(0); }
+}
+
+/* ---- Сетка вопросов ---- */
+.qcard-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+  gap: 14px;
+}
+
+.qcard {
+  position: relative;
+  --card-height: 285px;
+  min-height: 285px;
+  perspective: 1100px;
+  border: 1.5px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 12px 14px;
+  background: var(--surface);
+  cursor: pointer;
+  transition: border-color .25s ease, box-shadow .25s ease, transform .25s ease;
+  background: transparent;
+  border: 0;
+  animation: deal-card .7s cubic-bezier(.16,.82,.25,1) both;
+  animation-delay: calc(var(--deal-index, 0) * 55ms);
+}
+.deck-card-active .qcard { animation: none; }
+.deck-was-dealt .qcard,
+.deck-was-dealt .deck-joker,
+.deck-card-active .deck-joker {
+  animation: none;
+}
+.qcard:hover { transform: translateY(-3px); }
+.qcard-flipper {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  min-height: 285px;
+  transform-style: preserve-3d;
+  will-change: transform;
+  transition: transform .72s cubic-bezier(.22,.8,.22,1);
+}
+.qcard.is-flipped .qcard-flipper { transform: rotateY(180deg); }
+.qcard-face {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: var(--card-height);
+  min-height: var(--card-height);
+  overflow: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 14px;
+  border: 1.5px solid color-mix(in srgb, var(--primary) 24%, var(--border));
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+  box-shadow: 0 8px 18px rgba(0,0,0,.18);
+  transition: height .35s cubic-bezier(.22,.8,.22,1), box-shadow .25s ease;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+.qcard-back {
+  transform: rotateY(180deg);
+  background:
+    linear-gradient(145deg, rgba(11,127,74,.14), transparent 55%),
+    var(--surface);
+}
+
+.qcard-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  margin-bottom: 5px;
+}
+
+.qcard-num {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.qcard-pp {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.qcard-text {
+  font-size: 13px;
+  line-height: 1.4;
+  margin-bottom: 8px;
+  color: var(--text);
+}
+@keyframes deal-card {
+  from {
+    opacity: 0;
+    transform: translate(-42px, -34px) rotate(-8deg) scale(.82);
+  }
+  65% { opacity: 1; transform: translate(7px, 3px) rotate(1.5deg) scale(1.02); }
+  to { opacity: 1; transform: translate(0, 0) rotate(0) scale(1); }
+}
+.qcard-options {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  overflow: hidden;
+}
+.qcard-option {
+  display: flex;
+  gap: 7px;
+  align-items: flex-start;
+  padding: 4px 6px;
+  border-radius: 5px;
+  background: var(--surface2);
+  color: var(--text-secondary);
+  font-size: 11px;
+  line-height: 1.25;
+}
+.qcard-option span {
+  flex: 0 0 17px;
+  color: var(--primary);
+  font-weight: 700;
+}
+.qcard-back .qcard-answers {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  gap: 7px;
+}
+.qcard-overflow { z-index: 30; }
+.qcard-overflow .qcard-back {
+  height: var(--expanded-height);
+  min-height: var(--expanded-height);
+  z-index: 2;
+  box-shadow: 0 18px 38px rgba(0,0,0,.3);
+}
+.qcard-overflow .qcard-back .qcard-answers { overflow: visible; }
+
+.qcard-stats {
+  display: flex;
+  gap: 8px;
+  font-size: 11px;
+}
+.qcard-stat.ok { color: var(--success-text); font-weight: 600; }
+.qcard-stat.fail { color: var(--error-text); font-weight: 600; }
+
+/* Окраска по потенциалу (ПП) */
+.pp-gray { border-left: 4px solid var(--border); }
+.pp-black { border-left: 4px solid var(--pp-black-text); background: var(--pp-black-bg); }
+.pp-red { border-left: 4px solid var(--error-text); }
+.pp-yellow { border-left: 4px solid var(--warning-text); }
+.pp-green { border-left: 4px solid var(--success-text); }
+.pp-blue { border-left: 4px solid #4285B4; }
+
+.pp-black .qcard-pp { color: var(--pp-black-text); font-weight: 700; }
+.pp-red .qcard-pp { color: var(--error-text); }
+.pp-yellow .qcard-pp { color: var(--warning-text); }
+.pp-green .qcard-pp { color: var(--success-text); }
+.pp-blue .qcard-pp { color: #4285B4; font-weight: 700; }
+
+/* ---- Группировка тем ---- */
+.analysis-topic-section { margin-bottom: 20px; }
+.analysis-topic-heading {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--text-secondary);
+  text-transform: uppercase;
+  letter-spacing: 0.4px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--border);
+}
+.analysis-topic-untitled { opacity: 0.6; }
+.topic-heading-count {
+  font-size: 11px;
+  background: var(--surface2);
+  padding: 1px 8px;
+  border-radius: 10px;
+  font-weight: 700;
+  margin-left: 6px;
+}
+
+/* ---- Раскрытая карточка ---- */
+.qcard-expanded {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+.qcard-answers { display: flex; flex-direction: column; gap: 3px; }
+.qcard-answer {
+  font-size: 12px;
+  display: flex;
+  align-items: center;
+  flex: 0 0 auto;
+  padding: 8px 10px;
+  border: 1px solid var(--border);
+  border-radius: 7px;
+  background: var(--surface2);
+  line-height: 1.4;
+}
+.qcard-answer.ans-correct {
+  border-color: var(--success-text);
+  color: var(--success-text);
+  font-weight: 600;
+}
+
+.qcard-edit-btn {
+  margin-top: 8px;
+  padding: 6px 12px;
+  font-size: 12px;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--surface2);
+  color: var(--text);
+  cursor: pointer;
+  font-family: var(--font);
+  transition: border-color 0.15s;
+  width: 100%;
+  text-align: center;
+}
+.qcard-edit-btn:hover { border-color: var(--primary); }
+
+/* ---- Попутные остатки ---- */
+.qcard-list .qcard {
+  margin-bottom: 6px;
 }
 
 @media (max-width: 767px) {
-  .analysis-layout { flex-direction: column; }
-  .topic-sidebar { flex: 1 1 auto; width: 100%; position: static; }
+  .analysis-deck-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 9px; }
+  .analysis-deck-closed { min-height: 180px; padding: 13px; }
+  .qcard-grid { grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); }
+  .analysis-deck-open .deck-card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .qcard, .qcard-flipper, .qcard-face { min-height: 260px; }
+  .qcard { --card-height: 260px; }
+  .deck-joker, .deck-joker-inner { min-height: 260px; }
   .analysis-wide { max-width: 100% !important; }
+  .analysis-top-row { flex-direction: column; }
 }
-
-/* Потенциал правильности (ПП) — окраска карточки в личном разборе студента.
-   Не путать с окраской по темам в инструменте админа (тот использует
-   left-border под свой смысл) — здесь отдельная, персональная шкала. */
-
-.qcard.pp-gray { border-left: 4px solid var(--border); opacity: 0.75; }
-.qcard.pp-black { border-left: 4px solid var(--pp-black-text); background: var(--pp-black-bg); }
-.qcard.pp-red { border-left: 4px solid var(--error-text); }
-.qcard.pp-yellow { border-left: 4px solid var(--warning-text); }
-.qcard.pp-green { border-left: 4px solid var(--success-text); }
-.qcard.pp-blue { border-left: 4px solid #4285B4; }
-
-.qcard-pp-label { font-size: 11px; font-weight: 600; margin-top: 8px; color: var(--text-secondary); }
-.qcard.pp-black .qcard-pp-label { color: var(--pp-black-text); font-weight: 700; }
-.qcard.pp-red .qcard-pp-label { color: var(--error-text); }
-.qcard.pp-yellow .qcard-pp-label { color: var(--warning-text); }
-.qcard.pp-green .qcard-pp-label { color: var(--success-text); }
-.qcard.pp-blue .qcard-pp-label { color: #4285B4; font-weight: 700; }
-

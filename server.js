@@ -8,11 +8,10 @@ const announcementsRouter = require('./routes/announcements');
 const statsRouter = require('./routes/stats');
 const resultsRouter = require('./routes/results');
 const versionsRouter = require('./routes/versions');
-const hiddenChatRouter = require('./routes/hiddenchat');
 const ownerRouter = require('./routes/owner');
 
 const app = express();
-const PORT = 3000;
+const PORT = process.env.PORT || 3000;
 
 app.use(cors());
 app.use(express.json({ limit: '10mb' }));
@@ -23,11 +22,17 @@ app.use(express.json({ limit: '10mb' }));
 // Публикуешь новую версию как обычно — кэш подхватывает её сам.
 app.get('/sw.js', async (req, res) => {
   try {
-    const versionResult = await pool.query('SELECT version_number FROM versions ORDER BY created_at DESC LIMIT 1');
+      const versionResult = await pool.query(`
+        SELECT version_number
+        FROM versions
+        WHERE release_type = 'released'
+        ORDER BY created_at DESC
+        LIMIT 1
+      `);
     const versionNumber = versionResult.rows[0]?.version_number || '1.0';
 
     const swContent = `
-const CACHE_VERSION = 'medup-shell-v${versionNumber}';
+ const CACHE_VERSION = 'medup-shell-v${versionNumber}-encoding-fix-18';
 
 const APP_SHELL = [
   '/',
@@ -39,16 +44,16 @@ const APP_SHELL = [
   '/users.html',
   '/profile.html',
   '/editor.html',
-  '/hiddenchat.html',
-  '/leaderboard.html',
   '/style.css',
-  '/chat.css',
+  '/cheatsheets.css',
   '/shared.js',
+  '/cheatsheets.js',
+  '/joker.html',
   '/offline.js',
   '/manifest.json',
 ];
 
-const API_PREFIXES = ['/tests/', '/auth/', '/results/', '/hiddenchat/', '/chat-uploads/', '/announcements', '/versions', '/stats', '/owner/'];
+const API_PREFIXES = ['/tests/', '/auth/', '/results/', '/announcements', '/versions', '/stats', '/owner/'];
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
@@ -96,7 +101,6 @@ self.addEventListener('fetch', (event) => {
 });
 
 app.use(express.static('public'));
-app.use('/chat-uploads', express.static('uploads/chat'));
 
 app.use('/tests', testsRouter);
 app.use('/auth', authRouter);
@@ -104,10 +108,31 @@ app.use('/announcements', announcementsRouter);
 app.use('/stats', statsRouter);
 app.use('/results', resultsRouter);
 app.use('/versions', versionsRouter);
-app.use('/hiddenchat', hiddenChatRouter);
 app.use('/owner', ownerRouter);
 
 
-app.listen(PORT, '0.0.0.0', () => {
-  console.log(`Сервер запущен на http://localhost:${PORT}`);
-});
+async function startServer() {
+  try {
+    await pool.query(`
+      ALTER TABLE versions
+      ADD COLUMN IF NOT EXISTS release_type TEXT NOT NULL DEFAULT 'released'
+    `);
+    await pool.query(`
+      ALTER TABLE users
+        ADD COLUMN IF NOT EXISTS username TEXT,
+        ADD COLUMN IF NOT EXISTS google_sub TEXT,
+        ADD COLUMN IF NOT EXISTS can_view_all_subjects BOOLEAN NOT NULL DEFAULT FALSE
+    `);
+    await pool.query('ALTER TABLE users ALTER COLUMN password DROP NOT NULL');
+    await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS users_username_unique ON users (LOWER(username)) WHERE username IS NOT NULL');
+    await pool.query('CREATE UNIQUE INDEX IF NOT EXISTS users_google_sub_unique ON users (google_sub) WHERE google_sub IS NOT NULL');
+  } catch (err) {
+    console.error('Не удалось подготовить поля базы:', err.message);
+  }
+
+  app.listen(PORT, '0.0.0.0', () => {
+    console.log(`Сервер запущен на http://localhost:${PORT}`);
+  });
+}
+
+startServer();

@@ -1,16 +1,16 @@
-<!DOCTYPE html>
+?<!DOCTYPE html>
 <html lang="ru" data-theme="light">
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <title>MED-UP</title>
+  <title>MedUp</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 
   <link rel="manifest" href="/manifest.json">
-<meta name="theme-color" content="#3B7DD8">
+<meta name="theme-color" content="#0B7F4A">
 <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -21,6 +21,11 @@
 </head>
 <body>
   <div id="navContainer"></div>
+
+  <section class="home-brand" aria-label="MedUp">
+    <img src="/icons/logo.svg" alt="" class="home-brand-mark">
+    <div class="home-brand-name">Med<span>Up</span></div>
+  </section>
 
   <div class="card">
     <h2 class="section-title" id="welcomeText">Добро пожаловать</h2>
@@ -61,7 +66,7 @@
   <script src="shared.js"></script>
   <script>
     // ============================================================
-    // 1. ИНИЦИАЛИЗАЦИЯ НАВИГАЦИИ (выполняется сразу)
+    // 1. �?Н�?Ц�?АЛ�?ЗАЦ�?Я НАВ�?ГАЦ�?�? (выполняется сразу)
     // ============================================================
     initNav('home');
 
@@ -71,7 +76,7 @@
     let editingId = null;
 
     // ============================================================
-    // 3. ОСНОВНОЙ БЛОК — ЖДЁМ ПОЛНОЙ ЗАГРУЗКИ DOM
+    // 3. ОСНОВНОЙ БЛОК — ЖДЁМ ПОЛНОЙ ЗАГРУЗК�? DOM
     // ============================================================
     document.addEventListener('DOMContentLoaded', () => {
       // Приветствие
@@ -82,18 +87,13 @@
         document.getElementById('addAnnouncementBtn').style.display = 'block';
       }
 
-      // Кнопка "+ Новая версия" видна только суперадмину
-      if (isSuperAdmin) {
-        document.getElementById('addVersionBtn').style.display = 'block';
-      }
-
       // Загрузка данных
       loadStats();
       loadAnnouncements();
     });
 
     // ============================================================
-    // 4. ФУНКЦИИ СТАТИСТИКИ И ОБЪЯВЛЕНИЙ
+    // 4. ФУНКЦ�?�? СТАТ�?СТ�?К�? �? ОБЪЯВЛЕН�?Й
     // ============================================================
 
     async function loadStats() {
@@ -185,44 +185,28 @@
     }
 
     // ============================================================
-    // 5. ПАНЕЛЬ ВЕРСИЙ (HTML + JS)
+    // 5. ПАНЕЛЬ ВЕРС�?Й (HTML + JS)
     // ============================================================
   </script>
 
 
-  <!-- Полноэкранная панель версий -->
+  <!-- Компактная панель текущей и следующей версии -->
   <div id="versionsPanel" class="versions-panel">
     <div class="versions-panel-header">
       <button class="btn btn-secondary" onclick="closeVersionsPanel()">← Выйти</button>
-      <h2 style="margin:0">История версий</h2>
+      <h2 style="margin:0">Версии платформы</h2>
       <div style="width:90px"></div>
     </div>
 
     <div class="versions-panel-body">
-      <div id="versionAddForm" class="add-form" style="display:none; max-width:640px; margin:0 auto 24px;">
-        <input type="text" id="vNumber" placeholder="Номер версии, например 1.3">
-        <input type="text" id="vTitle" placeholder="Заголовок">
-        <textarea id="vContent" placeholder="Что изменилось / что исправлено"></textarea>
-        <div style="display:flex; gap:10px;">
-          <button class="btn btn-primary" onclick="saveVersion()">Сохранить</button>
-          <button class="btn btn-secondary" onclick="toggleVersionForm()">Отмена</button>
-        </div>
-      </div>
-
-      <div style="max-width:640px; margin:0 auto 16px; display:flex; justify-content:flex-end;">
-        <button class="btn btn-primary" id="addVersionBtn" style="display:none" onclick="toggleVersionForm()">+ Новая версия</button>
-      </div>
-
-      <div id="versionsList" style="max-width:640px; margin:0 auto;"></div>
+      <div id="versionsList" class="versions-overview"></div>
     </div>
   </div>
 
   <script>
     // ============================================================
-    // 6. ФУНКЦИИ ДЛЯ РАБОТЫ С ВЕРСИЯМИ
+    // 6. ФУНКЦ�?�? ДЛЯ РАБОТЫ С ВЕРС�?ЯМ�?
     // ============================================================
-
-    let editingVersionId = null;
 
     function openVersionsPanel() {
       document.getElementById('versionsPanel').classList.add('open');
@@ -233,88 +217,48 @@
       document.getElementById('versionsPanel').classList.remove('open');
     }
 
-    function toggleVersionForm() {
-      const form = document.getElementById('versionAddForm');
-      const visible = form.style.display !== 'none';
-      form.style.display = visible ? 'none' : 'block';
-      if (visible) {
-        editingVersionId = null;
-        document.getElementById('vNumber').value = '';
-        document.getElementById('vTitle').value = '';
-        document.getElementById('vContent').value = '';
-      }
-    }
-
-    function escVer(str) {
-      return str.replace(/'/g, "\\'").replace(/\n/g, '\\n');
+    function escHtml(value) {
+      return String(value ?? '').replace(/[&<>"']/g, (char) => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+      }[char]));
     }
 
     async function loadVersionsList() {
-      const res = await fetch('/versions');
-      const data = await res.json();
+      const res = await fetch('/versions/overview');
       const container = document.getElementById('versionsList');
+      if (!res.ok) {
+        container.innerHTML = '<p class="versions-empty">Не удалось загрузить информацию о версиях.</p>';
+        return;
+      }
+      const data = await res.json();
 
-      if (data.length === 0) {
-        container.innerHTML = '<p style="color:var(--text-secondary); font-size:14px;">Версий пока нет</p>';
+      if (!data.current && !data.next) {
+        container.innerHTML = '<p class="versions-empty">Информация о версиях пока не добавлена.</p>';
         return;
       }
 
-      container.innerHTML = data.map(v => `
-        <div class="announcement-card">
-          <div class="announcement-title">v${v.version_number} — ${v.title}</div>
-          <div class="announcement-content" style="white-space:pre-line">${v.content}</div>
-          <div class="announcement-meta">${v.author_name || ''} · ${new Date(v.created_at).toLocaleDateString('ru')}</div>
-          ${isSuperAdmin ? `
-            <div class="announcement-actions">
-              <button class="btn btn-secondary" style="padding:6px 12px; font-size:13px;" onclick="startEditVersion(${v.id}, '${escVer(v.version_number)}', '${escVer(v.title)}', '${escVer(v.content)}')">Редактировать</button>
-              <button class="btn btn-secondary" style="padding:6px 12px; font-size:13px; color:var(--error-text);" onclick="deleteVersion(${v.id})">Удалить</button>
-            </div>` : ''}
-        </div>
-      `).join('');
+      const renderVersion = (version, planned) => {
+        if (!version) {
+          return `<article class="version-overview-card version-overview-empty">
+            <span class="version-badge">${planned ? 'Следующая версия' : 'Текущая версия'}</span>
+            <strong>${planned ? 'Планы пока не добавлены' : 'Релиз пока не добавлен'}</strong>
+          </article>`;
+        }
+        const typeLabel = planned ? 'Следующая версия · в планах' : 'Текущая версия';
+        return `<article class="version-overview-card ${planned ? 'is-planned' : 'is-current'}">
+          <div class="version-overview-top">
+            <span class="version-badge">${typeLabel}</span>
+            <strong class="version-number">v${escHtml(version.version_number)}</strong>
+          </div>
+          <h3>${escHtml(version.title)}</h3>
+          <p>${escHtml(version.content)}</p>
+          ${!planned && version.created_at ? `<small>Обновлено ${new Date(version.created_at).toLocaleDateString('ru')}</small>` : ''}
+        </article>`;
+      };
+
+      container.innerHTML = renderVersion(data.current, false) + renderVersion(data.next, true);
     }
 
-    function startEditVersion(id, number, title, content) {
-      editingVersionId = id;
-      document.getElementById('vNumber').value = number;
-      document.getElementById('vTitle').value = title;
-      document.getElementById('vContent').value = content.replace(/\\n/g, '\n');
-      document.getElementById('versionAddForm').style.display = 'block';
-      document.getElementById('versionAddForm').scrollIntoView({ behavior: 'smooth' });
-    }
-
-    async function saveVersion() {
-      const version_number = document.getElementById('vNumber').value.trim();
-      const title = document.getElementById('vTitle').value.trim();
-      const content = document.getElementById('vContent').value.trim();
-      if (!version_number || !title || !content) {
-        alert('Заполни все поля');
-        return;
-      }
-
-      const url = editingVersionId ? `/versions/${editingVersionId}` : '/versions';
-      const method = editingVersionId ? 'PUT' : 'POST';
-
-      await fetch(url, {
-        method,
-        headers: authHeaders(),
-        body: JSON.stringify({ version_number, title, content })
-      });
-
-      editingVersionId = null;
-      toggleVersionForm();
-      loadVersionsList();
-      loadStats();
-    }
-
-    async function deleteVersion(id) {
-      if (!confirm('Удалить эту запись версии?')) return;
-      await fetch(`/versions/${id}`, {
-        method: 'DELETE',
-        headers: authHeaders()
-      });
-      loadVersionsList();
-      loadStats();
-    }
   </script>
 
 </body>

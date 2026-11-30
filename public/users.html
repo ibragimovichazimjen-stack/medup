@@ -6,7 +6,7 @@
   <title>MED-UP — Пользователи</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Unbounded:wght@600&display=swap" rel="stylesheet">
   <link rel="stylesheet" href="style.css">
 
   <link rel="manifest" href="/manifest.json">
@@ -44,27 +44,19 @@
         <option value="admin">Админ</option>
         <option value="superadmin">Суперадмин</option>
       </select>
-      <input type="text" id="filterName" class="modal-input" placeholder="Поиск по имени..." oninput="applyFilters()" style="flex:2; min-width:180px;">
+      <input type="text" id="filterName" class="modal-input" placeholder="Имя, username, email или Google ID..." oninput="applyFilters()" style="flex:2; min-width:220px;">
     </div>
 
-    <div id="tableScroll" class="user-table-scroll">
-      <table class="user-table user-table-wide">
-        <thead>
-          <tr>
-            <th>№</th>
-            <th>Имя</th>
-            <th>Логин</th>
-            <th>Телефон</th>
-            <th>Факультет</th>
-            <th>Курс</th>
-            <th>Язык</th>
-            <th>Роль</th>
-            <th>Дата регистрации</th>
-            <th></th>
-          </tr>
-        </thead>
-        <tbody id="usersList"></tbody>
-      </table>
+    <div id="usersList" class="user-list"></div>
+  </div>
+
+  <div id="userModalOverlay" class="user-modal-overlay" onclick="handleUserModalBackdrop(event)">
+    <div class="user-modal" role="dialog" aria-modal="true">
+      <div class="modal-header">
+        <h2>Профиль пользователя</h2>
+        <button class="modal-close" onclick="closeUserModal()" aria-label="Закрыть">✕</button>
+      </div>
+      <div id="userModalBody"></div>
     </div>
   </div>
 
@@ -90,7 +82,6 @@
           facultiesCache.map(f => `<option value="${f.id}">${f.name}</option>`).join('');
 
         await loadUsers();
-        setupDragScroll();
       } catch (err) {
         console.error('Не удалось загрузить страницу пользователей', err);
         document.getElementById('userCount').textContent = '📴 Нет связи — этот раздел требует интернет';
@@ -117,61 +108,165 @@
         if (facultyId && String(u.faculty_id) !== facultyId) return false;
         if (course && String(u.course) !== course) return false;
         if (role && u.role !== role) return false;
-        if (nameQuery && !u.name.toLowerCase().includes(nameQuery)) return false;
+        const searchText = `${u.name || ''} ${u.username || ''} ${u.email || ''} ${u.google_sub || ''}`.toLowerCase();
+        if (nameQuery && !searchText.includes(nameQuery)) return false;
         return true;
       });
 
       renderUsers(filtered);
     }
 
+    const esc = (value) => String(value ?? '').replace(/[&<>"']/g, (char) => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#039;'
+    }[char]));
+
+    const ROLE_LABELS = { student: 'Студент', admin: 'Админ', superadmin: 'Суперадмин' };
+    const LANG_LABELS = { ru: 'Русский', tj: 'Таджикский', en: 'Английский' };
+
+    let modalUserId = null;
+
     function renderUsers(users) {
       document.getElementById('userCount').textContent = `Показано: ${users.length} из ${allUsers.length}`;
 
-      document.getElementById('usersList').innerHTML = users.map(u => `
-        <tr>
-          <td class="mono">${formatUserNumber(u.id)}</td>
-          <td><b>${u.name}</b></td>
-          <td style="color:var(--text-secondary)">${u.email}</td>
-          <td>${u.phone || '—'}</td>
-          <td>
+      if (!users.length) {
+        document.getElementById('usersList').innerHTML =
+          '<div class="user-empty">Никого не найдено</div>';
+        return;
+      }
+
+      document.getElementById('usersList').innerHTML = users.map(u => {
+        const initial = esc((u.name || u.username || '?').trim().charAt(0).toUpperCase());
+        const ready = !!u.onboarding_complete;
+        return `
+        <button type="button" class="user-row" onclick="openUserModal(${u.id})">
+          <span class="user-row-avatar">${initial}</span>
+          <span class="user-row-name">${esc(u.name)}</span>
+          <span class="user-row-handle">@${esc(u.username || '—')}</span>
+          <span class="user-row-email">${esc(u.email || '—')}</span>
+          <span class="user-row-badge role-${u.role}">${ROLE_LABELS[u.role] || esc(u.role)}</span>
+          <span class="user-row-status ${ready ? 'status-ready' : 'status-pending'}">${ready ? 'готов' : 'настройка'}</span>
+          <span class="user-row-chevron">›</span>
+        </button>`;
+      }).join('');
+    }
+
+    function userCardHtml(u) {
+      const initial = esc((u.name || u.username || '?').trim().charAt(0).toUpperCase());
+      const ready = !!u.onboarding_complete;
+      return `
+        <div class="user-card-head">
+          <div class="user-avatar">${initial}</div>
+          <div class="user-identity">
+            <div class="user-name">${esc(u.name)}</div>
+            <div class="user-handle">@${esc(u.username || 'не задан')}</div>
+          </div>
+          <div class="user-card-badges">
+            <span class="user-badge role-${u.role}">${ROLE_LABELS[u.role] || esc(u.role)}</span>
+            <span class="user-badge ${ready ? 'status-ready' : 'status-pending'}">
+              ${ready ? 'Профиль готов' : 'Нужна настройка'}
+            </span>
+          </div>
+        </div>
+
+        <div class="user-details">
+          <div class="user-detail">
+            <span class="user-detail-label">Email</span>
+            <span class="user-detail-value">${esc(u.email || '—')}</span>
+          </div>
+          <div class="user-detail">
+            <span class="user-detail-label">Телефон</span>
+            <span class="user-detail-value">${esc(u.phone || 'не указан')}</span>
+          </div>
+          <div class="user-detail">
+            <span class="user-detail-label">Google ID</span>
+            <span class="user-detail-value mono">${u.google_sub ? esc(u.google_sub) : 'не подключён'}</span>
+          </div>
+          <div class="user-detail">
+            <span class="user-detail-label">Дата регистрации</span>
+            <span class="user-detail-value">${new Date(u.created_at).toLocaleDateString('ru')}</span>
+          </div>
+        </div>
+
+        <div class="user-controls">
+          <label class="user-control">
+            <span class="user-detail-label">Факультет</span>
             <select class="role-select" id="faculty-${u.id}" onchange="changeProfile(${u.id})">
               <option value="">—</option>
-              ${facultiesCache.map(f => `<option value="${f.id}" ${u.faculty_id == f.id ? 'selected' : ''}>${f.name}</option>`).join('')}
+              ${facultiesCache.map(f => `<option value="${f.id}" ${u.faculty_id == f.id ? 'selected' : ''}>${esc(f.name)}</option>`).join('')}
             </select>
-          </td>
-          <td>
+          </label>
+          <label class="user-control">
+            <span class="user-detail-label">Курс</span>
             <select class="role-select" id="course-${u.id}" onchange="changeProfile(${u.id})">
               ${[1,2,3,4,5,6].map(c => `<option value="${c}" ${u.course == c ? 'selected' : ''}>${c} курс</option>`).join('')}
             </select>
-          </td>
-          <td>
+          </label>
+          <label class="user-control">
+            <span class="user-detail-label">Язык</span>
             <select class="role-select" id="language-${u.id}" onchange="changeProfile(${u.id})">
-              <option value="ru" ${u.language === 'ru' ? 'selected' : ''}>РУ</option>
-              <option value="tj" ${u.language === 'tj' ? 'selected' : ''}>ТЧ</option>
-              <option value="en" ${u.language === 'en' ? 'selected' : ''}>АНГ</option>
+              <option value="ru" ${u.language === 'ru' ? 'selected' : ''}>${LANG_LABELS.ru}</option>
+              <option value="tj" ${u.language === 'tj' ? 'selected' : ''}>${LANG_LABELS.tj}</option>
+              <option value="en" ${u.language === 'en' ? 'selected' : ''}>${LANG_LABELS.en}</option>
             </select>
-          </td>
-          <td>
+          </label>
+          ${u.role === 'student' ? `
+            <label class="user-control user-access-control">
+              <span class="user-detail-label">Доп. функция</span>
+              <span class="access-toggle">
+                <input type="checkbox" id="subjects-access-${u.id}" ${u.can_view_all_subjects ? 'checked' : ''}
+                  onchange="changeSubjectsAccess(${u.id}, this.checked)">
+                <span>🕵️ Пошпионить</span>
+              </span>
+            </label>` : ''}
+          <label class="user-control">
+            <span class="user-detail-label">Роль</span>
             <select class="role-select" onchange="changeRole(${u.id}, this.value)" ${u.id === currentUser.id ? 'disabled' : ''}>
               <option value="student" ${u.role === 'student' ? 'selected' : ''}>Студент</option>
               <option value="admin" ${u.role === 'admin' ? 'selected' : ''}>Админ</option>
               <option value="superadmin" ${u.role === 'superadmin' ? 'selected' : ''}>Суперадмин</option>
             </select>
-          </td>
-          <td style="color:var(--text-secondary)">${new Date(u.created_at).toLocaleDateString('ru')}</td>
-          <td style="white-space:nowrap;">
-            ${(u.id !== 1 || u.id === currentUser.id) ? `<button class="btn-icon-action" onclick="promptChangePassword(${u.id}, '${u.name}')" title="Сменить пароль">🔑</button>` : ''}
-            ${u.id !== currentUser.id && (u.id !== 1) ? `<button class="btn-delete" onclick="deleteUser(${u.id}, '${u.name}')">🗑</button>` : ''}
-          </td>
-        </tr>`).join('');
+          </label>
+        </div>
+
+        <div class="user-card-foot">
+          <span class="user-number">№ ${formatUserNumber(u.id)}</span>
+          <div class="user-actions">
+            ${(u.id !== 1 || u.id === currentUser.id) ? `<button class="btn-icon-action" onclick="promptChangePassword(${u.id})" title="Сменить пароль">🔑 Пароль</button>` : ''}
+            ${u.id !== currentUser.id && (u.id !== 1) ? `<button class="btn-delete" onclick="deleteUser(${u.id})">🗑 Удалить</button>` : ''}
+          </div>
+        </div>`;
     }
+
+    function openUserModal(id) {
+      const user = allUsers.find(u => u.id === id);
+      if (!user) return;
+      modalUserId = id;
+      document.getElementById('userModalBody').innerHTML = userCardHtml(user);
+      document.getElementById('userModalOverlay').classList.add('open');
+      document.body.style.overflow = 'hidden';
+    }
+
+    function closeUserModal() {
+      modalUserId = null;
+      document.getElementById('userModalOverlay').classList.remove('open');
+      document.body.style.overflow = '';
+    }
+
+    function handleUserModalBackdrop(event) {
+      if (event.target === document.getElementById('userModalOverlay')) closeUserModal();
+    }
+
+    document.addEventListener('keydown', (event) => {
+      if (event.key === 'Escape' && modalUserId) closeUserModal();
+    });
 
     async function changeRole(id, role) {
       const res = await fetch(`/auth/users/${id}/role`, {
         method: 'PUT', headers: authHeaders(), body: JSON.stringify({ role })
       });
-      if (!res.ok) { const data = await res.json(); alert(data.error); loadUsers(); }
-      else await loadUsers();
+      if (!res.ok) { const data = await res.json(); alert(data.error); }
+      await loadUsers();
+      if (modalUserId === id) openUserModal(id);
     }
 
     async function changeProfile(id) {
@@ -183,15 +278,35 @@
       });
       if (!res.ok) { const data = await res.json(); alert(data.error); }
       await loadUsers();
+      if (modalUserId === id) openUserModal(id);
     }
 
-    async function deleteUser(id, name) {
+    async function changeSubjectsAccess(id, enabled) {
+      const res = await fetch(`/auth/users/${id}/subjects-access`, {
+        method: 'PUT',
+        headers: authHeaders(),
+        body: JSON.stringify({ enabled })
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        alert(data.error || 'Не удалось изменить доступ');
+      }
+      await loadUsers();
+      if (modalUserId === id) openUserModal(id);
+    }
+
+    async function deleteUser(id) {
+      const user = allUsers.find(u => u.id === id);
+      const name = user?.username ? `@${user.username}` : (user?.name || 'пользователя');
       if (!confirm(`Удалить пользователя ${name}?`)) return;
       await fetch(`/auth/users/${id}`, { method: 'DELETE', headers: authHeaders() });
+      if (modalUserId === id) closeUserModal();
       await loadUsers();
     }
 
-    async function promptChangePassword(id, name) {
+    async function promptChangePassword(id) {
+      const user = allUsers.find(u => u.id === id);
+      const name = user?.username ? `@${user.username}` : (user?.name || 'пользователя');
       const newPassword = prompt(`Новый пароль для ${name} (минимум 6 символов):`);
       if (!newPassword) return;
       const res = await fetch(`/auth/users/${id}/password`, {
@@ -202,26 +317,6 @@
       alert('Пароль изменён');
     }
 
-    function setupDragScroll() {
-      const el = document.getElementById('tableScroll');
-      let isDown = false, startX, scrollLeft;
-
-      el.addEventListener('mousedown', (e) => {
-        isDown = true;
-        el.classList.add('dragging');
-        startX = e.pageX - el.offsetLeft;
-        scrollLeft = el.scrollLeft;
-      });
-      el.addEventListener('mouseleave', () => { isDown = false; el.classList.remove('dragging'); });
-      el.addEventListener('mouseup', () => { isDown = false; el.classList.remove('dragging'); });
-      el.addEventListener('mousemove', (e) => {
-        if (!isDown) return;
-        e.preventDefault();
-        const x = e.pageX - el.offsetLeft;
-        const walk = (x - startX) * 1.2;
-        el.scrollLeft = scrollLeft - walk;
-      });
-    }
   </script>
 </body>
 </html>

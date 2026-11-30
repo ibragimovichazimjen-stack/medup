@@ -1,0 +1,596 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Джокер</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:opsz,wght@6..96,700;6..96,800&family=Old+Standard+TT:ital@1&display=swap" rel="stylesheet">
+<style>
+  :root {
+    color-scheme: dark;
+    --ink: #17122a;
+    --violet: #2a2060;
+    --ruby: #b01f35;
+    --ruby-deep: #6e1224;
+    --teal: #167a78;
+    --teal-deep: #0e4f55;
+    --gold: #d4a437;
+    --gold-light: #f3d27a;
+    --gold-dark: #8a6418;
+    --ivory: #f5ecd6;
+    --felt-hi: #16604a;
+    --felt-mid: #0c3a2d;
+    --felt-lo: #072219;
+    --w: min(88vw, 430px, calc((100svh - 130px) * 5 / 7));
+    --serif: "Bodoni Moda", Didot, "Bodoni 72", Georgia, serif;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    margin: 0;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    background:
+      radial-gradient(120% 90% at 50% 38%, var(--felt-hi) 0%, var(--felt-mid) 55%, var(--felt-lo) 100%);
+    color: var(--ivory);
+    font-family: "Old Standard TT", Georgia, serif;
+  }
+
+  /* Ворс сукна */
+  body::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    pointer-events: none;
+    opacity: .35;
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='180' height='180'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 .7 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+
+  .table {
+    position: relative;
+    display: grid;
+    justify-items: center;
+    gap: 26px;
+    padding: 24px 16px;
+  }
+
+  /* Единственный «выход»: карту сдают на стол */
+  .deal { display: block; }
+  @media (prefers-reduced-motion: no-preference) {
+    .deal { animation: deal 1000ms cubic-bezier(.2, .9, .25, 1) both; }
+  }
+  @keyframes deal {
+    from { translate: 38vw 55vh; rotate: 26deg; scale: .72; opacity: 0; }
+    35%  { opacity: 1; }
+  }
+
+  .card {
+    display: block;
+    width: var(--w);
+    aspect-ratio: 5 / 7;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    cursor: pointer;
+    perspective: 1100px;
+    touch-action: manipulation;
+    -webkit-tap-highlight-color: transparent;
+  }
+  .card:focus-visible {
+    outline: 3px solid var(--gold-light);
+    outline-offset: 10px;
+    border-radius: 6cqw;
+  }
+
+  .tilt, .flipper {
+    position: absolute;
+    inset: 0;
+    display: block;
+    transform-style: preserve-3d;
+  }
+  .card { position: relative; }
+
+  .tilt {
+    transform: rotateX(var(--rx, 0deg)) rotateY(var(--ry, 0deg));
+    transition: transform .7s cubic-bezier(.2, .8, .2, 1), scale 150ms ease-out;
+  }
+  .card.is-active .tilt { transition: transform .12s ease-out, scale 150ms ease-out; }
+  .card:active .tilt { scale: .985; }
+
+  /* Вращение по правому клику: до следующего правого клика */
+  @media (prefers-reduced-motion: no-preference) {
+    .card.is-spinning .tilt { animation: spin 2.4s linear infinite; }
+  }
+  @keyframes spin {
+    from { rotate: y 0deg; }
+    to   { rotate: y 360deg; }
+  }
+
+  .flipper {
+    transition: transform .8s cubic-bezier(.22, 1, .36, 1);
+  }
+  .card[data-flipped="true"] .flipper { transform: rotateY(180deg); }
+
+  /* ——— Сторона карты ——— */
+  .face {
+    position: absolute;
+    inset: 0;
+    display: block;
+    overflow: hidden;
+    container-type: inline-size;
+    border-radius: 5cqw;
+    backface-visibility: hidden;
+    -webkit-backface-visibility: hidden;
+    box-shadow:
+      0 0 0 1px rgb(23 18 42 / .55),
+      0 34px 50px -22px rgb(0 0 0 / .75),
+      0 12px 18px -8px rgb(0 0 0 / .45);
+  }
+  .back { transform: rotateY(180deg); }
+
+  .front {
+    background:
+      radial-gradient(130% 90% at 30% 10%, #fffaf0 0%, var(--ivory) 55%, #e6d8b6 100%);
+  }
+  /* Бумажное зерно и тёплая виньетка */
+  .front::before {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: .5;
+    mix-blend-mode: multiply;
+    background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/%3E%3CfeColorMatrix values='0 0 0 0 .45 0 0 0 0 .33 0 0 0 0 .15 0 0 0 .55 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23n)'/%3E%3C/svg%3E");
+  }
+  .front::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    box-shadow: inset 0 0 8cqw rgb(120 80 20 / .25);
+  }
+
+  .frame {
+    position: absolute;
+    inset: 3cqw;
+    border: .5cqw solid var(--gold-dark);
+    border-radius: 3cqw;
+    box-shadow: inset 0 0 0 .9cqw var(--ivory), inset 0 0 0 1.25cqw var(--gold);
+  }
+
+  .art {
+    position: absolute;
+    left: 15cqw;
+    top: 14cqw;
+    width: 70cqw;
+    height: auto;
+    filter: drop-shadow(0 .6cqw .8cqw rgb(60 30 0 / .35));
+  }
+
+  /* Индексы в углах: JOKER столбиком и звезда */
+  .index {
+    position: absolute;
+    display: grid;
+    justify-items: center;
+    gap: 1.6cqw;
+    width: 9cqw;
+    color: var(--ink);
+  }
+  .index.tl { left: 4.7cqw; top: 6cqw; }
+  .index.br { right: 4.7cqw; bottom: 6cqw; rotate: 180deg; }
+  .index .word {
+    font-family: var(--serif);
+    font-weight: 800;
+    font-size: 6.4cqw;
+    line-height: 1;
+    letter-spacing: .02em;
+    writing-mode: vertical-rl;
+    text-orientation: upright;
+  }
+  .index svg { width: 6.6cqw; height: 6.6cqw; }
+
+  /* ——— Блики поверх карты ——— */
+  .glare, .foil {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    border-radius: inherit;
+    opacity: 0;
+    transition: opacity .35s ease-out;
+  }
+  .glare {
+    background: radial-gradient(circle at var(--mx, 50%) var(--my, 30%), rgb(255 255 255 / .7), transparent 42%);
+    mix-blend-mode: soft-light;
+  }
+  .foil {
+    background:
+      linear-gradient(115deg,
+        transparent 18%,
+        hsl(310 90% 68% / .55) 32%,
+        hsl(190 90% 60% / .55) 46%,
+        hsl(52 95% 62% / .55) 60%,
+        transparent 76%);
+    background-size: 260% 260%;
+    background-position: calc(var(--mx, 50%) * 1) calc(var(--my, 50%) * 1);
+    mix-blend-mode: color-dodge;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    .card.is-active .glare { opacity: 1; }
+    .card.is-active .foil { opacity: .32; }
+  }
+
+  /* ——— Рубашка ——— */
+  .back { background: var(--ivory); }
+  .back svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; }
+
+  .hint {
+    margin: 0;
+    font-style: italic;
+    font-size: 15px;
+    letter-spacing: .02em;
+    color: rgb(245 236 214 / .72);
+    text-align: center;
+  }
+
+  /* Пониженное движение: без наклона и без переворота — стороны просто меняются */
+  @media (prefers-reduced-motion: reduce) {
+    .flipper { transition: none; }
+    .card[data-flipped="true"] .flipper { transform: none; }
+    .face { backface-visibility: visible; -webkit-backface-visibility: visible; transition: opacity .25s ease-out; }
+    .back { transform: none; opacity: 0; }
+    .card[data-flipped="true"] .front { opacity: 0; }
+    .card[data-flipped="true"] .back { opacity: 1; }
+    .tilt { transition: none; }
+  }
+</style>
+<style>
+  html, body { width: 100%; height: 100%; overflow: hidden; }
+  body.embedded { min-height: 100%; display: block; background: transparent; }
+  body.embedded .table,
+  body.embedded .deal,
+  body.embedded .card { width: 100%; height: 100%; }
+  body.embedded .table { display: block; padding: 0; }
+  body.embedded .deal { animation: none; }
+  body.embedded .card { aspect-ratio: auto; }
+  body.embedded .hint { display: none; }
+</style>
+</head>
+<body>
+<main class="table">
+  <div class="deal">
+    <button class="card" type="button" id="card" data-flipped="false"
+            aria-label="Карта джокера, лицевая сторона. Нажмите, чтобы перевернуть">
+      <span class="tilt">
+        <span class="flipper">
+
+          <!-- ЛИЦО -->
+          <span class="face front">
+            <span class="frame"></span>
+
+            <span class="index tl" aria-hidden="true">
+              <span class="word">JOKER</span>
+              <svg viewBox="-10 -10 20 20"><use href="#star8" fill="#b01f35"/></svg>
+            </span>
+            <span class="index br" aria-hidden="true">
+              <span class="word">JOKER</span>
+              <svg viewBox="-10 -10 20 20"><use href="#star8" fill="#b01f35"/></svg>
+            </span>
+
+            <svg class="art" viewBox="0 0 250 400" role="img" aria-label="Шут в трёхрогом колпаке с бубенцами">
+              <defs>
+                <clipPath id="panel"><path d="M14 0H236L250 14V386L236 400H14L0 386V14Z"/></clipPath>
+                <clipPath id="bodyL"><rect x="0" y="0" width="125" height="400"/></clipPath>
+                <clipPath id="bodyR"><rect x="125" y="0" width="125" height="400"/></clipPath>
+
+                <pattern id="lattice" width="36" height="36" patternUnits="userSpaceOnUse">
+                  <rect width="36" height="36" fill="#1d1740"/>
+                  <path d="M18 2L34 18L18 34L2 18Z" fill="#120f2c" stroke="#d4a437" stroke-opacity=".38" stroke-width=".8"/>
+                  <circle cx="18" cy="18" r="1.8" fill="#d4a437" fill-opacity=".55"/>
+                </pattern>
+                <pattern id="harl" width="30" height="30" patternUnits="userSpaceOnUse">
+                  <path d="M15 0L30 15L15 30L0 15Z" fill="none" stroke="#f3d27a" stroke-opacity=".55" stroke-width="1"/>
+                </pattern>
+
+                <radialGradient id="vignette" cx="50%" cy="46%" r="70%">
+                  <stop offset="55%" stop-color="#0b0820" stop-opacity="0"/>
+                  <stop offset="100%" stop-color="#0b0820" stop-opacity=".75"/>
+                </radialGradient>
+                <radialGradient id="glow" cx="50%" cy="50%" r="50%">
+                  <stop offset="0%" stop-color="#f3d27a" stop-opacity=".75"/>
+                  <stop offset="55%" stop-color="#d4a437" stop-opacity=".22"/>
+                  <stop offset="100%" stop-color="#d4a437" stop-opacity="0"/>
+                </radialGradient>
+                <radialGradient id="bellFill" cx="35%" cy="30%" r="75%">
+                  <stop offset="0%" stop-color="#fff3c4"/>
+                  <stop offset="45%" stop-color="#f3d27a"/>
+                  <stop offset="100%" stop-color="#b78722"/>
+                </radialGradient>
+                <linearGradient id="domeFill" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#3a2d86"/>
+                  <stop offset="100%" stop-color="#1f1850"/>
+                </linearGradient>
+
+                <!-- бубенчик -->
+                <g id="bell">
+                  <path d="M0-9v-3" stroke="#17122a" stroke-width="1.6" stroke-linecap="round"/>
+                  <circle r="8.6" fill="url(#bellFill)" stroke="#17122a" stroke-width="1.8"/>
+                  <path d="M-8 1.6Q0 4.4 8 1.6" fill="none" stroke="#17122a" stroke-width="1.3"/>
+                  <circle cx="0" cy="4.6" r="1.3" fill="#17122a"/>
+                  <path d="M-5.2-3.5Q-3.6-6 -.6-6.4" fill="none" stroke="#fff" stroke-opacity=".85" stroke-width="1.3" stroke-linecap="round"/>
+                </g>
+                <path id="spark" d="M0-6Q0 0 6 0Q0 0 0 6Q0 0-6 0Q0 0 0-6Z"/>
+</defs>
+
+              <!-- ФОН -->
+              <g clip-path="url(#panel)">
+                <rect width="250" height="400" fill="url(#lattice)"/>
+                <circle cx="125" cy="205" r="130" fill="none" stroke="#f3d27a" stroke-opacity=".12" stroke-width="260" stroke-dasharray="17 17"/>
+                <circle cx="125" cy="205" r="125" fill="url(#glow)"/>
+                <rect width="250" height="400" fill="url(#vignette)"/>
+              </g>
+
+              <!-- масти по углам -->
+              <g fill="#f5ecd6" fill-opacity=".92">
+                <use href="#s-spade" transform="translate(16 20) scale(1.05)"/>
+              </g>
+              <g fill="#e0556b">
+                <use href="#s-heart" transform="translate(212 20) scale(1.05)"/>
+                <use href="#s-diamond" transform="translate(16 360) scale(1.05)"/>
+              </g>
+              <g fill="#f5ecd6" fill-opacity=".92">
+                <use href="#s-club" transform="translate(212 360) scale(1.05)"/>
+              </g>
+
+              <!-- искры -->
+              <g fill="#f3d27a">
+                <use href="#spark" transform="translate(44 128) scale(1.2)"/>
+                <use href="#spark" transform="translate(208 170) scale(1.5)"/>
+                <use href="#spark" transform="translate(36 250) scale(1)"/>
+                <use href="#spark" transform="translate(214 262) scale(.9)"/>
+                <use href="#spark" transform="translate(190 44) scale(.8)"/>
+              </g>
+
+              <!-- ТЕЛО -->
+              <g stroke="#17122a" stroke-width="2.4" stroke-linejoin="round">
+                <path d="M46 400C48 352 58 318 92 303H158C192 318 202 352 204 400Z" fill="#b01f35" clip-path="url(#bodyL)"/>
+                <path d="M46 400C48 352 58 318 92 303H158C192 318 202 352 204 400Z" fill="#167a78" clip-path="url(#bodyR)"/>
+              </g>
+              <path d="M46 400C48 352 58 318 92 303H158C192 318 202 352 204 400Z" fill="url(#harl)"/>
+              <path d="M46 400C48 352 58 318 92 303H158C192 318 202 352 204 400Z" fill="none" stroke="#17122a" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M125 318V400" stroke="#17122a" stroke-width="2"/>
+              <g fill="#f3d27a" stroke="#17122a" stroke-width="1.6">
+                <circle cx="125" cy="340" r="4.6"/><circle cx="125" cy="362" r="4.6"/><circle cx="125" cy="384" r="4.6"/>
+              </g>
+
+              <!-- ШЕЯ -->
+              <path d="M108 258V300H142V258Z" fill="#e9d5b3" stroke="#17122a" stroke-width="2"/>
+
+              <!-- ВОРОТНИК-ГОФРЕ -->
+              <ellipse cx="125" cy="298" rx="70" ry="20" fill="#d9c79f" stroke="#17122a" stroke-width="2"/>
+              <g fill="#ecdfbf" stroke="#17122a" stroke-width="1.4"><circle cx="193.0" cy="298.0" r="11.5"/><circle cx="57.0" cy="298.0" r="11.5"/><circle cx="191.3" cy="301.8" r="11.5"/><circle cx="58.7" cy="301.8" r="11.5"/><circle cx="186.3" cy="305.4" r="11.5"/><circle cx="63.7" cy="305.4" r="11.5"/><circle cx="178.2" cy="308.6" r="11.5"/><circle cx="71.8" cy="308.6" r="11.5"/><circle cx="167.4" cy="311.3" r="11.5"/><circle cx="82.6" cy="311.3" r="11.5"/><circle cx="154.5" cy="313.3" r="11.5"/><circle cx="95.5" cy="313.3" r="11.5"/><circle cx="140.1" cy="314.6" r="11.5"/><circle cx="109.9" cy="314.6" r="11.5"/><circle cx="125.0" cy="315.0" r="11.5"/></g>
+              <g fill="#f5ecd6" stroke="#17122a" stroke-width="1.5"><circle cx="185.0" cy="304.0" r="12.5"/><circle cx="65.0" cy="304.0" r="12.5"/><circle cx="183.0" cy="308.9" r="12.5"/><circle cx="67.0" cy="308.9" r="12.5"/><circle cx="177.0" cy="313.5" r="12.5"/><circle cx="73.0" cy="313.5" r="12.5"/><circle cx="167.4" cy="317.4" r="12.5"/><circle cx="82.6" cy="317.4" r="12.5"/><circle cx="155.0" cy="320.5" r="12.5"/><circle cx="95.0" cy="320.5" r="12.5"/><circle cx="140.5" cy="322.4" r="12.5"/><circle cx="109.5" cy="322.4" r="12.5"/><circle cx="125.0" cy="323.0" r="12.5"/></g>
+
+              <!-- РОГА КОЛПАКА -->
+              <g fill="none" stroke-linecap="round">
+                <!-- левый, рубиновый -->
+                <path d="M102 158C76 138 60 108 70 84C78 66 44 60 34 96" stroke="#17122a" stroke-width="20"/>
+                <path d="M102 158C76 138 60 108 70 84C78 66 44 60 34 96" stroke="#b01f35" stroke-width="15"/>
+                <path d="M102 158C76 138 60 108 70 84C78 66 44 60 34 96" stroke="#f3d27a" stroke-width="1.8" stroke-dasharray="2 8" stroke-opacity=".9"/>
+                <!-- правый, бирюзовый -->
+                <path d="M148 158C174 138 190 108 180 84C172 66 206 60 216 96" stroke="#17122a" stroke-width="20"/>
+                <path d="M148 158C174 138 190 108 180 84C172 66 206 60 216 96" stroke="#167a78" stroke-width="15"/>
+                <path d="M148 158C174 138 190 108 180 84C172 66 206 60 216 96" stroke="#f3d27a" stroke-width="1.8" stroke-dasharray="2 8" stroke-opacity=".9"/>
+                <!-- центральный, золотой -->
+                <path d="M125 140C120 110 118 80 128 56C132 46 146 40 150 54" stroke="#17122a" stroke-width="20"/>
+                <path d="M125 140C120 110 118 80 128 56C132 46 146 40 150 54" stroke="#d4a437" stroke-width="15"/>
+                <path d="M125 140C120 110 118 80 128 56C132 46 146 40 150 54" stroke="#17122a" stroke-width="1.8" stroke-dasharray="2 8" stroke-opacity=".7"/>
+              </g>
+              <use href="#bell" transform="translate(34 104)"/>
+              <use href="#bell" transform="translate(216 104)"/>
+              <use href="#bell" transform="translate(150 62)"/>
+
+              <!-- ГОЛОВА -->
+              <g stroke="#17122a" stroke-width="2" stroke-linejoin="round">
+                <ellipse cx="83"  cy="224" rx="5.5" ry="9.5" fill="#f1dfbf"/>
+                <ellipse cx="167" cy="224" rx="5.5" ry="9.5" fill="#f1dfbf"/>
+                <path d="M84 214C84 182 104 168 125 168C146 168 166 182 166 214C166 246 148 272 125 272C102 272 84 246 84 214Z" fill="#f9ecd5"/>
+              </g>
+              <!-- румянец -->
+              <ellipse cx="149" cy="239" rx="8" ry="4.6" fill="#e58b86" fill-opacity=".5"/>
+              <!-- ромб на щеке -->
+              <path d="M99 224L106 234L99 244L92 234Z" fill="#b01f35" stroke="#17122a" stroke-width="1.4" stroke-linejoin="round"/>
+              <!-- брови -->
+              <g fill="none" stroke="#17122a" stroke-width="2.6" stroke-linecap="round">
+                <path d="M97 203Q108 197 119 202"/>
+                <path d="M131 200Q143 190 156 197"/>
+              </g>
+              <!-- глаза -->
+              <g stroke="#17122a" stroke-width="1.5" stroke-linejoin="round">
+                <path d="M98 213Q108 205 119 213Q108 220 98 213Z" fill="#fff"/>
+                <path d="M131 213Q142 205 152 213Q142 220 131 213Z" fill="#fff"/>
+              </g>
+              <g fill="#17122a">
+                <circle cx="111" cy="213" r="3.5"/>
+                <circle cx="145" cy="213" r="3.5"/>
+              </g>
+              <g fill="#fff">
+                <circle cx="112.1" cy="211.9" r="1.1"/><circle cx="146.1" cy="211.9" r="1.1"/>
+              </g>
+              <g fill="none" stroke="#17122a" stroke-width="2.2" stroke-linecap="round">
+                <path d="M98 213Q108 205 119 213"/><path d="M131 213Q142 205 152 213"/>
+              </g>
+              <!-- нос -->
+              <path d="M125 218Q121 232 124.5 236Q128 238 131 234" fill="none" stroke="#b98d6a" stroke-width="1.8" stroke-linecap="round"/>
+              <!-- хитрая улыбка -->
+              <path d="M107 251Q125 259 145 248Q126 267 107 251Z" fill="#b01f35" stroke="#17122a" stroke-width="1.6" stroke-linejoin="round"/>
+              <path d="M145 248Q150 246 152 241" fill="none" stroke="#17122a" stroke-width="1.6" stroke-linecap="round"/>
+              <path d="M107 251Q103 250 102 246" fill="none" stroke="#17122a" stroke-width="1.6" stroke-linecap="round"/>
+
+              <!-- КОЛПАК: купол и обод -->
+              <path d="M78 198C72 150 96 124 125 124C154 124 178 150 172 198Z" fill="url(#domeFill)" stroke="#17122a" stroke-width="2.4" stroke-linejoin="round"/>
+              <path d="M90 168C94 146 108 134 124 132" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width="3" stroke-linecap="round"/>
+              <path d="M80 196C96 172 154 172 170 196L166 206C150 184 100 184 84 206Z" fill="#d4a437" stroke="#17122a" stroke-width="2.2" stroke-linejoin="round"/>
+              <g fill="#b01f35" stroke="#17122a" stroke-width="1.2" stroke-linejoin="round">
+                <path d="M104 186L108 191L104 196L100 191Z"/>
+                <path d="M125 183L129.5 188.5L125 194L120.5 188.5Z"/>
+                <path d="M146 186L150 191L146 196L142 191Z"/>
+              </g>
+
+              <!-- РАМКА -->
+              <path d="M14 0H236L250 14V386L236 400H14L0 386V14Z" fill="none" stroke="#d4a437" stroke-width="5"/>
+              <path d="M16.5 5H233.5L245 16.5V383.5L233.5 395H16.5L5 383.5V16.5Z" fill="none" stroke="#f3d27a" stroke-width="1" stroke-opacity=".85"/>
+              <path d="M14 0H236L250 14V386L236 400H14L0 386V14Z" fill="none" stroke="#17122a" stroke-width="1.2"/>
+            </svg>
+
+            <span class="foil"></span>
+            <span class="glare"></span>
+          </span>
+
+          <!-- РУБАШКА -->
+          <span class="face back">
+            <svg viewBox="0 0 350 490" preserveAspectRatio="xMidYMid slice" aria-hidden="true">
+              <defs>
+                <linearGradient id="backBg" x1="0" y1="0" x2="1" y2="1">
+                  <stop offset="0%" stop-color="#8a1a2f"/>
+                  <stop offset="100%" stop-color="#4a0b1b"/>
+                </linearGradient>
+                <pattern id="backLattice" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(5 5)">
+                  <path d="M20 0L40 20L20 40L0 20Z" fill="none" stroke="#f3d27a" stroke-opacity=".55" stroke-width="1"/>
+                  <path d="M20 12L28 20L20 28L12 20Z" fill="#f3d27a" fill-opacity=".14"/>
+                  <circle cx="20" cy="20" r="1.6" fill="#f3d27a" fill-opacity=".7"/>
+                </pattern>
+                <clipPath id="backInner"><rect x="24" y="24" width="302" height="442" rx="10"/></clipPath>
+                <radialGradient id="backVig" cx="50%" cy="50%" r="70%">
+                  <stop offset="50%" stop-color="#000" stop-opacity="0"/>
+                  <stop offset="100%" stop-color="#000" stop-opacity=".45"/>
+                </radialGradient>
+              </defs>
+              <rect width="350" height="490" fill="url(#backBg)"/>
+              <rect x="12" y="12" width="326" height="466" rx="16" fill="#f5ecd6"/>
+              <rect x="24" y="24" width="302" height="442" rx="10" fill="url(#backBg)"/>
+              <g clip-path="url(#backInner)">
+                <rect x="24" y="24" width="302" height="442" fill="url(#backLattice)"/>
+                <rect x="24" y="24" width="302" height="442" fill="url(#backVig)"/>
+              </g>
+              <rect x="24" y="24" width="302" height="442" rx="10" fill="none" stroke="#d4a437" stroke-width="2.5"/>
+              <rect x="31" y="31" width="288" height="428" rx="6" fill="none" stroke="#f3d27a" stroke-width=".8" stroke-opacity=".8"/>
+
+              <!-- медальон -->
+              <g transform="translate(175 245)">
+                <circle r="88" fill="#17122a" stroke="#d4a437" stroke-width="3"/>
+                <circle r="80" fill="none" stroke="#f3d27a" stroke-width="1" stroke-dasharray="1.5 5" stroke-linecap="round"/>
+                <circle r="70" fill="#f5ecd6" stroke="#17122a" stroke-width="2"/>
+                <g stroke="#17122a" stroke-width="1.6" stroke-linejoin="round">
+                  <path d="M0-62L11-24L48-48L24-11L62 0L24 11L48 48L11 24L0 62L-11 24L-48 48L-24 11L-62 0L-24-11L-48-48L-11-24Z" fill="#b01f35"/>
+                </g>
+                <circle r="25" fill="#17122a"/>
+                <circle r="19" fill="#d4a437" stroke="#f3d27a" stroke-width="1.5"/>
+                <use href="#star8" transform="scale(1.7)" fill="#17122a"/>
+              </g>
+              <!-- масти по четырём углам медальона -->
+              <g fill="#f3d27a">
+                <use href="#s-spade"   transform="translate(54 80) scale(1.3)"/>
+                <use href="#s-club"    transform="translate(270 80) scale(1.3)"/>
+                <use href="#s-diamond" transform="translate(54 390) scale(1.3)"/>
+                <use href="#s-heart"   transform="translate(270 390) scale(1.3)"/>
+              </g>
+            </svg>
+            <span class="foil"></span>
+            <span class="glare"></span>
+          </span>
+
+        </span>
+      </span>
+    </button>
+  </div>
+  <p class="hint">Левый клик — перевернуть, правый клик — крутить (ещё раз — остановить)</p>
+</main>
+
+<!-- общие символы: масти и восьмиконечная звезда (для обеих сторон) -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <path id="star8" d="M0-9L2.2-2.2L9 0L2.2 2.2L0 9L-2.2 2.2L-9 0L-2.2-2.2Z"/>
+    <path id="s-diamond" d="M10 1L18 10L10 19L2 10Z"/>
+    <path id="s-heart" d="M10 18C2 12 1 6 5 3.5C8 2 10 4.5 10 6C10 4.5 12 2 15 3.5C19 6 18 12 10 18Z"/>
+    <path id="s-spade" d="M10 1.5C18 8 19.5 13 15.5 15.5C12.8 17 10.8 15.2 10.2 14C10.5 17 11.5 18.2 13.2 19.2H6.8C8.5 18.2 9.5 17 9.8 14C9.2 15.2 7.2 17 4.5 15.5C.5 13 2 8 10 1.5Z"/>
+    <g id="s-club">
+      <circle cx="10" cy="6.4" r="4.3"/><circle cx="5.2" cy="12" r="4.3"/><circle cx="14.8" cy="12" r="4.3"/>
+      <path d="M10 10.5L7.2 19.2H12.8Z"/>
+    </g>
+  </defs>
+</svg>
+
+<script>
+  (function () {
+    var card = document.getElementById('card');
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)');
+    var labels = {
+      false: 'Карта джокера, лицевая сторона. Нажмите, чтобы перевернуть',
+      true: 'Карта джокера, рубашка. Нажмите, чтобы перевернуть'
+    };
+
+    function reset() {
+      card.classList.remove('is-active');
+      card.style.setProperty('--rx', '0deg');
+      card.style.setProperty('--ry', '0deg');
+    }
+
+    card.addEventListener('pointermove', function (e) {
+      if (reduce.matches) return;
+      var r = card.getBoundingClientRect();
+      var x = Math.min(Math.max((e.clientX - r.left) / r.width, 0), 1);
+      var y = Math.min(Math.max((e.clientY - r.top) / r.height, 0), 1);
+      card.style.setProperty('--ry', ((x - 0.5) * 20).toFixed(2) + 'deg');
+      card.style.setProperty('--rx', ((0.5 - y) * 16).toFixed(2) + 'deg');
+      card.style.setProperty('--mx', (x * 100).toFixed(1) + '%');
+      card.style.setProperty('--my', (y * 100).toFixed(1) + '%');
+      card.classList.add('is-active');
+    });
+    card.addEventListener('pointerleave', reset);
+    card.addEventListener('pointercancel', reset);
+
+    // ПКМ (или клавиша S) запускает вращение, следующий ПКМ останавливает.
+    // Остановка доводит текущий оборот до конца, чтобы карта не дёргалась.
+    var stopping = false;
+    function toggleSpin() {
+      if (reduce.matches) return;
+      if (card.classList.contains('is-spinning')) {
+        if (stopping) return;
+        stopping = true;
+        card.querySelector('.tilt').addEventListener('animationiteration', function done() {
+          this.removeEventListener('animationiteration', done);
+          card.classList.remove('is-spinning');
+          stopping = false;
+        });
+      } else {
+        card.classList.add('is-spinning');
+      }
+    }
+    card.addEventListener('contextmenu', function (e) {
+      e.preventDefault();
+      toggleSpin();
+    });
+    card.addEventListener('keydown', function (e) {
+      if (e.key === 's' || e.key === 'S' || e.key === 'ы' || e.key === 'Ы') toggleSpin();
+    });
+
+    card.addEventListener('click', function () {
+      var flipped = card.dataset.flipped !== 'true';
+      card.dataset.flipped = String(flipped);
+      card.setAttribute('aria-label', labels[flipped]);
+    });
+  })();
+</script>
+<script>
+  if (new URLSearchParams(location.search).has('embedded')) {
+    document.body.classList.add('embedded');
+  }
+</script>
+</body>
+</html>
