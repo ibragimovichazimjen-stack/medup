@@ -2,6 +2,9 @@ require('dotenv').config();
 const express = require('express');
 const pool = require('./db');
 const cors = require('cors');
+
+
+
 const testsRouter = require('./routes/tests');
 const authRouter = require('./routes/auth');
 const announcementsRouter = require('./routes/announcements');
@@ -9,6 +12,8 @@ const statsRouter = require('./routes/stats');
 const resultsRouter = require('./routes/results');
 const versionsRouter = require('./routes/versions');
 const ownerRouter = require('./routes/owner');
+//////////
+
 
 const app = express();
 const PORT = process.env.PORT || 3000;
@@ -100,8 +105,19 @@ self.addEventListener('fetch', (event) => {
   }
 });
 
+
+
+
 app.use(express.static('public'));
 
+//    send messafe
+const messagesRouter = require('./routes/messages');
+app.use('/messages', messagesRouter);
+
+// bu test uchun
+// app.get('/hello', (req, res) => {
+//     res.send('Hello MedUp!');
+// });
 app.use('/tests', testsRouter);
 app.use('/auth', authRouter);
 app.use('/announcements', announcementsRouter);
