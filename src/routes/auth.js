@@ -1,23 +1,13 @@
 const express = require('express');
 const bcrypt = require('bcryptjs');
 const jwt = require('jsonwebtoken');
-const pool = require('../db');
+const pool = require('../config/database');
+const { authAnyStage: authMiddleware, superadminOnly } = require('../middleware/auth');
+const config = require('../config/env');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET;
-const GOOGLE_CLIENT_ID = process.env.GOOGLE_CLIENT_ID;
-
-function authMiddleware(req, res, next) {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Нет токена' });
-  try { req.user = jwt.verify(token, JWT_SECRET); next(); }
-  catch { res.status(401).json({ error: 'Недействительный токен' }); }
-}
-
-function superadminOnly(req, res, next) {
-  if (req.user.role !== 'superadmin') return res.status(403).json({ error: 'Нет доступа' });
-  next();
-}
+const JWT_SECRET = config.jwtSecret;
+const GOOGLE_CLIENT_ID = config.googleClientId;
 
 function publicUser(user) {
   return {

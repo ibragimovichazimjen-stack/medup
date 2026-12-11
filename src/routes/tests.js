@@ -47,7 +47,9 @@ function decodeTxt(buffer) {
 
 
 const { parseTxtFile } = require('../utils/parser');
-const pool = require('../db');
+const pool = require('../config/database');
+const { authMiddleware, adminOnly } = require('../middleware/auth');
+const config = require('../config/env');
 
 const router = express.Router();
 
@@ -68,7 +70,7 @@ function parseModelJson(value) {
 }
 
 const upload = multer({
-  dest: 'uploads/',
+  dest: config.uploadDir,
   limits: {
     fileSize: 5 * 1024 * 1024,
     files: 1,
@@ -85,27 +87,6 @@ function uploadSingleFile(req, res, next) {
   });
 }
 
-const jwt = require('jsonwebtoken');
-const JWT_SECRET = process.env.JWT_SECRET;
-
-
-function authMiddleware(req, res, next) {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Нет токена' });
-  try {
-    req.user = jwt.verify(token, JWT_SECRET);
-    if (req.user.onboardingComplete === false) {
-      return res.status(403).json({ error: 'Сначала заверши настройку профиля' });
-    }
-    next();
-  }
-  catch { res.status(401).json({ error: 'Недействительный токен' }); }
-}
-
-function adminOnly(req, res, next) {
-  if (!['admin', 'superadmin'].includes(req.user.role)) return res.status(403).json({ error: 'Нет доступа' });
-  next();
-}
 
 
 // Список факультетов
@@ -514,7 +495,7 @@ router.post('/subjects/:id/ai-topicize', authMiddleware, adminOnly, async (req, 
     const subjectId = req.params.id;
 
     // Проверяем, есть ли ключ Gemini
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = config.geminiApiKey;
     if (!apiKey) {
       return res.status(400).json({ error: 'GEMINI_API_KEY не настроен. Добавь его в .env' });
     }
@@ -545,7 +526,7 @@ router.post('/subjects/:id/ai-topicize', authMiddleware, adminOnly, async (req, 
 ${numberedQuestions}`;
 
     // Отправляем запрос к Gemini
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+    const model = config.geminiModel;
     const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -729,7 +710,7 @@ router.get('/subjects/:id/ai-cheatsheets', authMiddleware, adminOnly, async (req
 router.post('/subjects/:id/ai-cheatsheets', authMiddleware, adminOnly, async (req, res) => {
   try {
     const subjectId = req.params.id;
-    const apiKey = process.env.GEMINI_API_KEY;
+    const apiKey = config.geminiApiKey;
     if (!apiKey) return res.status(400).json({ error: 'GEMINI_API_KEY не настроен' });
 
     const topicResult = await pool.query(
@@ -773,7 +754,7 @@ router.post('/subjects/:id/ai-cheatsheets', authMiddleware, adminOnly, async (re
 
 ${topicBlocks}`;
 
-    const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash';
+    const model = config.geminiModel;
     const geminiRes = await fetch(`https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(model)}:generateContent?key=${apiKey}`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },

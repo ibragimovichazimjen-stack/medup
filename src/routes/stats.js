@@ -1,5 +1,5 @@
 const express = require('express');
-const pool = require('../db');
+const pool = require('../config/database');
 const router = express.Router();
 
 router.get('/', async (req, res) => {

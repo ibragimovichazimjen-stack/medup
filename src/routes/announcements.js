@@ -1,28 +1,8 @@
 const express = require('express');
-const jwt = require('jsonwebtoken');
-const pool = require('../db');
+const pool = require('../config/database');
+const { authMiddleware, adminOnly } = require('../middleware/auth');
 
 const router = express.Router();
-const JWT_SECRET = process.env.JWT_SECRET;
-
-function authMiddleware(req, res, next) {
-  const token = req.headers.authorization?.split(' ')[1];
-  if (!token) return res.status(401).json({ error: 'Нет токена' });
-  try {
-    req.user = jwt.verify(token, JWT_SECRET);
-    if (req.user.onboardingComplete === false) {
-      return res.status(403).json({ error: 'Сначала заверши настройку профиля' });
-    }
-    next();
-  }
-  catch { res.status(401).json({ error: 'Недействительный токен' }); }
-}
-
-function adminOnly(req, res, next) {
-  if (!['admin', 'superadmin'].includes(req.user.role)) return res.status(403).json({ error: 'Нет доступа' });
-  next();
-}
-
 router.get('/', async (req, res) => {
   try {
     const result = await pool.query(`
