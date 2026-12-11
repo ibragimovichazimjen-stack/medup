@@ -1,0 +1,138 @@
+/* Заставка приложения MedUp */
+.app-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 9999;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  background:
+    radial-gradient(ellipse at 50% 45%, rgba(11,127,74,.11), transparent 38%),
+    var(--bg, #f3f7f4);
+  animation: app-splash-out .7s cubic-bezier(.65,0,.35,1) 2.35s forwards;
+}
+
+.app-splash-brand {
+  display: flex;
+  align-items: center;
+  gap: clamp(18px, 4vw, 30px);
+  color: var(--text, #0c2a1e);
+  animation: app-splash-in .8s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.app-splash-mark {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: clamp(100px, 22vw, 144px);
+  aspect-ratio: 1;
+}
+
+.app-splash-orbit {
+  position: absolute;
+  inset: 4%;
+  border: 1px solid rgba(11,127,74,.16);
+  border-radius: 50%;
+  animation: app-splash-orbit 3.6s ease-in-out infinite;
+}
+
+.app-splash-orbit-one { transform: scale(.78); }
+.app-splash-orbit-two {
+  inset: 0;
+  border-color: rgba(11,127,74,.09);
+  animation-delay: -.8s;
+}
+
+.app-splash-logo {
+  position: relative;
+  z-index: 1;
+  width: 68%;
+  height: auto;
+  filter: drop-shadow(0 10px 22px rgba(11,127,74,.24));
+  animation: app-splash-logo-in .9s cubic-bezier(.16,1,.3,1) both,
+    app-splash-float 2.4s ease-in-out .9s infinite;
+}
+
+.app-splash-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.app-splash-name {
+  color: var(--text, #0c2a1e);
+  font: 600 clamp(36px, 9vw, 64px)/1 var(--font-logo, 'Arial Black', system-ui, sans-serif);
+  letter-spacing: -.04em;
+  animation: app-splash-copy-in .7s cubic-bezier(.2,.8,.2,1) .2s both;
+}
+
+.app-splash-tagline {
+  color: var(--text-secondary, #5b7568);
+  font-size: clamp(11px, 2.6vw, 14px);
+  letter-spacing: .08em;
+  animation: app-splash-copy-in .7s cubic-bezier(.2,.8,.2,1) .38s both;
+}
+
+.app-splash-accent { color: var(--primary, #0b7f4a); }
+
+.app-splash-progress {
+  position: absolute;
+  bottom: max(12vh, 56px);
+  left: 50%;
+  width: min(180px, 42vw);
+  height: 3px;
+  overflow: hidden;
+  border-radius: 9px;
+  background: rgba(11,127,74,.12);
+  transform: translateX(-50%);
+  animation: app-splash-copy-in .5s ease .45s both;
+}
+
+.app-splash-progress span {
+  display: block;
+  width: 42%;
+  height: 100%;
+  border-radius: inherit;
+  background: var(--primary, #0b7f4a);
+  box-shadow: 0 0 12px rgba(11,127,74,.55);
+  animation: app-splash-progress 2.2s cubic-bezier(.4,0,.2,1) .45s both;
+}
+
+@keyframes app-splash-in {
+  from { opacity: 0; transform: translateY(18px) scale(.97); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes app-splash-out {
+  to { opacity: 0; visibility: hidden; pointer-events: none; }
+}
+
+@keyframes app-splash-logo-in {
+  from { opacity: 0; transform: scale(.55) rotate(-14deg); }
+  to { opacity: 1; transform: scale(1) rotate(0); }
+}
+
+@keyframes app-splash-float {
+  50% { transform: translateY(-5px); }
+}
+
+@keyframes app-splash-orbit {
+  50% { transform: scale(1.08); opacity: .55; }
+}
+
+@keyframes app-splash-copy-in {
+  from { opacity: 0; transform: translateY(9px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes app-splash-progress {
+  from { transform: translateX(-115%); }
+  to { transform: translateX(240%); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .app-splash { display: none; }
+  .app-splash-brand, .app-splash-logo, .app-splash-orbit,
+  .app-splash-name, .app-splash-tagline, .app-splash-progress,
+  .app-splash-progress span { animation: none; }
+}

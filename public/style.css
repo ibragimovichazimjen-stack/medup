@@ -166,6 +166,19 @@ body {
   box-shadow: var(--shadow);
   border: 1px solid var(--border);
   transition: background var(--tr), border-color var(--tr);
+  animation: app-content-in .9s cubic-bezier(.2,.8,.2,1) both;
+}
+
+.card:nth-of-type(2) { animation-delay: .14s; }
+.card:nth-of-type(3) { animation-delay: .28s; }
+
+@keyframes app-content-in {
+  from { opacity: 0; transform: translateY(24px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-brand, .card { animation: none; }
 }
 
 .section-title { font-size: 20px; font-weight: 700; margin-bottom: 6px; }
